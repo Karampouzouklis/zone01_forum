@@ -41,6 +41,11 @@ func CreateTables(dbFile string) {
 			"content TEXT," +
 			"created_at DATETIME" +
 			")",
+		"CREATE TABLE IF NOT EXISTS sessions (" +
+			"token TEXT PRIMARY KEY," +
+			"user_id INTEGER NOT NULL," +
+			"expires_at DATETIME NOT NULL" +
+			")",
 	}
 
 	for _, query := range queries {
