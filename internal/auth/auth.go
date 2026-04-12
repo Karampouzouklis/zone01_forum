@@ -36,7 +36,7 @@ func Register(db *sql.DB, username, password, email, firstname, lastname string)
 	}
 
 	_, err = db.Exec(
-		"INSERT INTO users (username, password, email, firstname, lastsname) VALUES (?, ?, ?, ?, ?)",
+		"INSERT INTO users (username, password, email, firstname, lastname) VALUES (?, ?, ?, ?, ?)",
 		username, string(hash), email, firstname, lastname,
 	)
 	return err
@@ -47,7 +47,7 @@ func Login(db *sql.DB, username, password string) (*User, error) {
 	var hash string
 
 	err := db.QueryRow(
-		"SELECT id, username, password, email, firstname, lastsname FROM users WHERE username = ?",
+		"SELECT id, username, password, email, firstname, lastname FROM users WHERE username = ?",
 		username,
 	).Scan(&user.ID, &user.Username, &hash, &user.Email, &user.Firstname, &user.Lastname)
 	if err == sql.ErrNoRows {
