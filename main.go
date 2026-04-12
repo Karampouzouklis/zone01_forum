@@ -5,14 +5,14 @@ import (
 	"log"
 	"net/http"
 
-	"forum/db"
 	"forum/internal/auth"
+	"forum/internal/db"
 
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func main() {
-	dbFile := "db/data.db"
+	dbFile := "data/main.db"
 
 	db.CreateTables(dbFile)
 

@@ -21,7 +21,7 @@ func CreateTables(dbFile string) {
 			"password TEXT," +
 			"email TEXT," +
 			"firstname TEXT," +
-			"lastsname TEXT" +
+			"lastname TEXT" +
 			")",
 		"CREATE TABLE IF NOT EXISTS categories (" +
 			"id INTEGER PRIMARY KEY," +
