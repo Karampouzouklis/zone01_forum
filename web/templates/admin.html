@@ -1,0 +1,193 @@
+{{define "title"}}Admin Panel{{end}}
+
+{{define "content"}}
+<div class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <nav class="admin-nav">
+            <a href="/post/create" class="admin-nav-item">✏️ New Post</a>
+            <a href="#" class="admin-nav-item" data-section="notifications">🔔 Notifications</a>
+            <a href="#" class="admin-nav-item active" data-section="users">👥 Users</a>
+            <a href="#" class="admin-nav-item" data-section="moderator">🛡 Mod Requests</a>
+            <a href="#" class="admin-nav-item" data-section="reports">📋 Reports</a>
+            <a href="#" class="admin-nav-item" data-section="categories">🏷 Categories</a>
+            <a href="/activity" class="admin-nav-item">📊 Activity</a>
+        </nav>
+    </aside>
+
+    <div class="admin-content">
+
+        <!-- Notifications -->
+        <div id="section-notifications" class="admin-section" style="display:none">
+            <h2>Notifications</h2>
+            {{if .Notifications}}
+            {{range .Notifications}}
+            <div class="post-card {{if not .IsRead}}notif-unread{{end}}">
+                <div class="post-meta">
+                    <span>{{fmtTime .CreatedAt}}</span>
+                </div>
+                <p>
+                    <strong>{{.Actor}}</strong>
+                    {{if eq .Type "like_post"}} liked your post{{end}}
+                    {{if eq .Type "dislike_post"}} disliked your post{{end}}
+                    {{if eq .Type "comment"}} commented on your post{{end}}
+                    {{if eq .Type "like_comment"}} liked your comment{{end}}
+                    {{if eq .Type "dislike_comment"}} disliked your comment{{end}}
+                    {{if .PostID}}
+                    — <a href="/post/{{.PostID}}" target="_blank">{{.PostTitle}}</a>
+                    {{end}}
+                </p>
+            </div>
+            {{end}}
+            {{else}}<p class="muted">No notifications yet.</p>{{end}}
+        </div>
+
+        <!-- Users -->
+        <div id="section-users" class="admin-section">
+            <h2>Users</h2>
+            <table>
+                <thead>
+                    <tr><th>Username</th><th>Email</th><th>Role</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                {{range .Users}}
+                <tr>
+                    <td>{{.Username}}</td>
+                    <td>{{.Email}}</td>
+                    <td><span class="tag">{{.Role}}</span></td>
+                    <td>
+                        {{if ne .Role "admin"}}
+                        <div style="display:flex;gap:0.4rem;align-items:center">
+                            <form method="POST" action="/admin/user/role">
+                                <input type="hidden" name="user_id" value="{{.ID}}">
+                                <input type="hidden" name="tab" value="users">
+                                {{if eq .Role "moderator"}}
+                                    <button name="role" value="user" class="btn btn-warning btn-action">Demote</button>
+                                {{else}}
+                                    <button name="role" value="moderator" class="btn btn-success btn-action">Promote</button>
+                                {{end}}
+                            </form>
+                            <form method="POST" action="/admin/user/delete" onsubmit="return confirm('Διαγραφή χρήστη {{.Username}}; Η ενέργεια δεν αναιρείται.')">
+                                <input type="hidden" name="user_id" value="{{.ID}}">
+                                <button type="submit" class="btn btn-danger btn-action">Delete</button>
+                            </form>
+                        </div>
+                        {{end}}
+                    </td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Moderator Requests -->
+        <div id="section-moderator" class="admin-section" style="display:none">
+            <h2>Moderator Requests</h2>
+            {{if .Requests}}
+            <table>
+                <thead>
+                    <tr><th>User</th><th>Requested</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                {{range .Requests}}
+                <tr>
+                    <td>{{.Username}}</td>
+                    <td>{{fmtDate .CreatedAt}}</td>
+                    <td>
+                        <form method="POST" action="/admin/request/resolve" style="display:inline">
+                            <input type="hidden" name="request_id" value="{{.ID}}">
+                            <input type="hidden" name="user_id" value="{{.UserID}}">
+                            <input type="hidden" name="tab" value="moderator">
+                            <button name="action" value="approve" class="btn">Approve</button>
+                            <button name="action" value="reject" class="btn btn-danger">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+            {{else}}<p class="muted">No pending requests.</p>{{end}}
+        </div>
+
+        <!-- Reports -->
+        <div id="section-reports" class="admin-section" style="display:none">
+            <h2>Reports</h2>
+            {{if .Reports}}
+            {{range .Reports}}
+            <div class="post-card">
+                <div class="post-meta">
+                    <span>By: <strong>{{.ModUsername}}</strong></span>
+                    <span>{{fmtTime .CreatedAt}}</span>
+                    <span class="tag">{{.Reason}}</span>
+                    <span class="tag">{{.Status}}</span>
+                </div>
+                {{if .PostID}}<p style="margin:0.3rem 0">Post ID: <a href="/post/{{.PostID}}">{{.PostID}}</a></p>{{end}}
+                {{if .CommentID}}<p style="margin:0.3rem 0">Comment ID: {{.CommentID}}</p>{{end}}
+                {{if .AdminReply}}<p style="margin:0.3rem 0"><strong>Your reply:</strong> {{.AdminReply}}</p>{{end}}
+                {{if eq .Status "pending"}}
+                <form method="POST" action="/admin/report/reply" style="margin-top:0.75rem;display:flex;gap:0.5rem">
+                    <input type="hidden" name="report_id" value="{{.ID}}">
+                    <input type="hidden" name="tab" value="reports">
+                    <input type="text" name="reply" placeholder="Reply to moderator..." required style="flex:1;padding:0.4rem 0.6rem;border:1px solid var(--border);border-radius:var(--radius)">
+                    <button type="submit" class="btn">Reply</button>
+                </form>
+                {{end}}
+            </div>
+            {{end}}
+            {{else}}<p class="muted">No reports.</p>{{end}}
+        </div>
+
+        <!-- Categories -->
+        <div id="section-categories" class="admin-section" style="display:none">
+            <h2>Categories</h2>
+            <form method="POST" action="/admin/category/create" style="display:flex;gap:0.5rem;margin-bottom:1rem">
+                <input type="text" name="name" placeholder="New category name" required style="flex:1;padding:0.4rem 0.6rem;border:1px solid var(--border);border-radius:var(--radius)">
+                <input type="hidden" name="tab" value="categories">
+                <button type="submit" class="btn">Add</button>
+            </form>
+            <ul class="admin-category-list">
+            {{range .Categories}}
+            <li>
+                <span>{{.Name}}</span>
+                <form method="POST" action="/admin/category/delete">
+                    <input type="hidden" name="category_id" value="{{.ID}}">
+                    <input type="hidden" name="tab" value="categories">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </li>
+            {{end}}
+            </ul>
+        </div>
+
+    </div>
+</div>
+
+<script>
+(function () {
+    var items    = document.querySelectorAll('.admin-nav-item[data-section]');
+    var sections = document.querySelectorAll('.admin-section');
+
+    function showSection(id) {
+        sections.forEach(function (s) { s.style.display = 'none'; });
+        items.forEach(function (i) { i.classList.remove('active'); });
+        var sec = document.getElementById('section-' + id);
+        var nav = document.querySelector('[data-section="' + id + '"]');
+        if (sec) sec.style.display = 'block';
+        if (nav) nav.classList.add('active');
+        history.replaceState(null, '', '/admin?tab=' + id);
+    }
+
+    items.forEach(function (item) {
+        item.addEventListener('click', function (e) {
+            e.preventDefault();
+            showSection(this.dataset.section);
+        });
+    });
+
+    var tab = new URLSearchParams(location.search).get('tab');
+    if (tab && document.getElementById('section-' + tab)) {
+        showSection(tab);
+    }
+}());
+</script>
+{{end}}

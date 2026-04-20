@@ -1,0 +1,14 @@
+version: "3.3"
+
+services:
+  forum:
+    build: .
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    env_file:
+      - .env
+    volumes:
+      - ./forum.db:/app/forum.db
+      - ./certs:/app/certs:ro
+    restart: unless-stopped

@@ -1,74 +1,119 @@
 package auth
 
 import (
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
+	"errors"
+	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/gofrs/uuid/v5"
+
+	"forum/internal/user"
 )
 
-func CreateSession(db *sql.DB, w http.ResponseWriter, userID int) error {
-	token := make([]byte, 32)
-	if _, err := rand.Read(token); err != nil {
-		return err
-	}
-	sessionToken := hex.EncodeToString(token)
-	expiresAt := time.Now().Add(24 * time.Hour)
+const (
+	cookieName    = "session_token"
+	sessionTTL    = 24 * time.Hour
+)
 
-	_, err := db.Exec(
-		"INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)",
-		sessionToken, userID, expiresAt,
+var ErrSessionExpired  = errors.New("session expired")
+var ErrSessionNotFound = errors.New("session not found")
+
+type SessionRepository struct {
+	db *sql.DB
+}
+
+func NewSessionRepository(db *sql.DB) *SessionRepository {
+	return &SessionRepository{db: db}
+}
+
+func (r *SessionRepository) Create(userID int64) (*user.Session, error) {
+	id, err := uuid.NewV4()
+	if err != nil {
+		return nil, fmt.Errorf("generate uuid: %w", err)
+	}
+
+	s := &user.Session{
+		UserID:    userID,
+		Token:     id.String(),
+		ExpiresAt: time.Now().Add(sessionTTL),
+		CreatedAt: time.Now(),
+	}
+
+	if _, err = r.db.Exec(`DELETE FROM Sessions WHERE user_id = ?`, s.UserID); err != nil {
+		return nil, fmt.Errorf("delete old sessions: %w", err)
+	}
+
+	res, err := r.db.Exec(
+		`INSERT INTO Sessions (user_id, token, expires_at, created_at) VALUES (?, ?, ?, ?)`,
+		s.UserID, s.Token, s.ExpiresAt, s.CreatedAt,
 	)
 	if err != nil {
-		return err
+		return nil, fmt.Errorf("create session: %w", err)
 	}
 
+	s.ID, _ = res.LastInsertId()
+	return s, nil
+}
+
+func (r *SessionRepository) GetByToken(token string) (*user.Session, error) {
+	s := &user.Session{}
+	err := r.db.QueryRow(
+		`SELECT id, user_id, token, expires_at, created_at FROM Sessions WHERE token = ?`, token,
+	).Scan(&s.ID, &s.UserID, &s.Token, &s.ExpiresAt, &s.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrSessionNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if time.Now().After(s.ExpiresAt) {
+		_ = r.Delete(token)
+		return nil, ErrSessionExpired
+	}
+	return s, nil
+}
+
+func (r *SessionRepository) Delete(token string) error {
+	_, err := r.db.Exec(`DELETE FROM Sessions WHERE token = ?`, token)
+	return err
+}
+
+func (r *SessionRepository) DeleteExpired() error {
+	_, err := r.db.Exec(`DELETE FROM Sessions WHERE expires_at < datetime('now')`)
+	return err
+}
+
+// SetCookie writes the session cookie to the response.
+func SetCookie(w http.ResponseWriter, token string, expires time.Time) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session",
-		Value:    sessionToken,
+		Name:     cookieName,
+		Value:    token,
+		Expires:  expires,
 		Path:     "/",
 		HttpOnly: true,
-		MaxAge:   86400,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
 	})
-	return nil
 }
 
-func GetSession(db *sql.DB, r *http.Request) (int, bool) {
-	cookie, err := r.Cookie("session")
-	if err != nil {
-		return 0, false
-	}
-
-	var userID int
-	var expiresAt time.Time
-
-	err = db.QueryRow(
-		"SELECT user_id, expires_at FROM sessions WHERE token = ?",
-		cookie.Value,
-	).Scan(&userID, &expiresAt)
-	if err != nil {
-		return 0, false
-	}
-
-	if time.Now().After(expiresAt) {
-		db.Exec("DELETE FROM sessions WHERE token = ?", cookie.Value)
-		return 0, false
-	}
-
-	return userID, true
-}
-
-func Logout(db *sql.DB, w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session")
-	if err == nil {
-		db.Exec("DELETE FROM sessions WHERE token = ?", cookie.Value)
-	}
-
+// ClearCookie removes the session cookie.
+func ClearCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
-		Name:   "session",
-		Value:  "",
-		Path:   "/",
-		MaxAge: -1,
+		Name:     cookieName,
+		Value:    "",
+		Expires:  time.Unix(0, 0),
+		Path:     "/",
+		HttpOnly: true,
 	})
+}
+
+// TokenFromRequest extracts the session token from the cookie.
+func TokenFromRequest(r *http.Request) (string, error) {
+	c, err := r.Cookie(cookieName)
+	if err != nil {
+		return "", ErrSessionNotFound
+	}
+	return c.Value, nil
 }

@@ -1,0 +1,10 @@
+{{define "title"}}Error {{.Status}}{{end}}
+
+{{define "content"}}
+<div class="form-container">
+    <div class="section-label">Something Went Wrong</div>
+    <h1>{{.Status}} Error</h1>
+    <p class="error">{{.Message}}</p>
+    <p><a href="/" class="nav-pill">Back to Home</a></p>
+</div>
+{{end}}

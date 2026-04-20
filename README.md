@@ -1,25 +1,76 @@
-# FORUM
+# Forum
 
-## Installation Notes
+A web forum written in Go with a SQLite backend. Supports posts, comments, reactions, notifications, moderation, and OAuth2 login via Google and GitHub.
 
-The package **github.com/mattn/go-sqlite3** requires the following in the environment:
-- a C toolchain installed (gcc/clang)
-- CGO_ENABLED=1
-- SQLite development headers (e.g. install libsqlite3-dev on Debian/Ubuntu)
+## Technologies
 
-For Ubuntu / WSL in Windows
+| | |
+|---|---|
+| Language | Go 1.25.3 |
+| Database | SQLite (pure Go driver) |
+| Auth | Session-based + OAuth2 (Google, GitHub) |
+| TLS | TLS 1.2+ with strong cipher suites |
+| Rate limiting | 20 req/s, burst 50 |
+| Container | Docker + Docker Compose |
 
-1. Install the toolchain.
-    ```
-    sudo apt update
-    sudo apt install build-essential libsqlite3-dev
-    ```
-2. Make sure it builds using the toolchain.
-    ```
-    go env -w CGO_ENABLED=1
-    ```
-3. Optionally check and verify environment variables
-    ```
-    go env CGO_ENABLED GOOS GOARCH CC
-    which gcc
-    ```
+## Build
+
+```bash
+# Clone the repository
+git clone https://platform.zone01.gr/git/asofia/forum
+
+# Navigate to the project directory
+cd forum
+```
+
+```bash
+cp .env.example .env
+# Fill in Google / GitHub OAuth keys
+```
+
+### Generate a self-signed certificate (for local development)
+
+```bash
+mkdir -p certs
+openssl req -x509 -newkey rsa:4096 -keyout certs/key.pem -out certs/cert.pem \
+  -days 365 -nodes -subj "/CN=localhost"
+```
+
+## Run
+
+```bash
+go build -o forum ./cmd/server
+./forum
+```
+
+
+The application listens on `http://localhost:8080` (redirects → HTTPS) and `https://localhost:8443`.
+
+### Docker
+
+```bash
+docker-compose up --build
+
+
+```
+
+## Structure
+
+```
+forum/
+├── cmd/server/         # main, routes
+├── internal/
+│   ├── auth/           # session auth, OAuth2 (Google, GitHub)
+│   ├── post/           # post creation & display
+│   ├── comment/        # comments
+│   ├── reaction/       # likes/dislikes
+│   ├── notification/   # notifications (SSE hub)
+│   ├── moderation/     # content moderation
+│   ├── category/       # post categories
+│   ├── user/           # users
+│   ├── db/             # SQLite initialisation
+│   └── middleware/     # rate limiter
+└── web/
+    ├── templates/      # HTML templates
+    └── static/         # CSS, JS, assets
+```

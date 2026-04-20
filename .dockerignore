@@ -1,0 +1,12 @@
+.git
+*.db
+forum.db
+web/static/uploads
+certs
+node_modules
+*.log
+.env
+.env.*
+vendor
+bin
+README.md

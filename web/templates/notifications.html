@@ -1,0 +1,48 @@
+{{define "title"}}Notifications{{end}}
+
+{{define "content"}}
+{{if .User}}
+    {{if .User.IsAdmin}}{{template "admin-sidebar" .}}
+    {{else if .User.IsModerator}}{{template "mod-sidebar" .}}
+    {{else if eq .User.Role "user"}}{{template "user-sidebar" .}}{{end}}
+{{end}}
+
+<div class="page-shell">
+    <section class="hero-panel">
+        <div class="section-label">Inbox</div>
+        <h1>Notifications</h1>
+        <p>Track likes, dislikes, and replies on your posts and comments.</p>
+    </section>
+
+    <div class="stack">
+        {{if .Notifications}}
+            {{range .Notifications}}
+            <div class="post-card {{if not .IsRead}}notif-unread{{end}}">
+                <div class="post-meta">
+                    <span>{{fmtTime .CreatedAt}}</span>
+                </div>
+                <p class="notification-copy">
+                    <strong>{{.Actor}}</strong>
+                    {{if eq .Type "like_post"}} liked your post{{end}}
+                    {{if eq .Type "dislike_post"}} disliked your post{{end}}
+                    {{if eq .Type "comment"}} commented on your post{{end}}
+                    {{if eq .Type "like_comment"}} liked your comment{{end}}
+                    {{if eq .Type "dislike_comment"}} disliked your comment{{end}}
+                    {{if .PostID}}
+                    - <a href="/post/{{.PostID}}" target="_blank">{{.PostTitle}}</a>
+                    {{end}}
+                </p>
+            </div>
+            {{end}}
+        {{else}}
+            <div class="post-card empty-state">No notifications yet.</div>
+        {{end}}
+    </div>
+</div>
+
+{{if .User}}
+    {{if .User.IsAdmin}}{{template "admin-sidebar-end" .}}
+    {{else if .User.IsModerator}}{{template "mod-sidebar-end" .}}
+    {{else if eq .User.Role "user"}}{{template "user-sidebar-end" .}}{{end}}
+{{end}}
+{{end}}

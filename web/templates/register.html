@@ -1,0 +1,39 @@
+{{define "title"}}Register{{end}}
+
+{{define "content"}}
+<div class="form-container">
+    <div class="section-label">Join The Community</div>
+    <h1>Create Account</h1>
+    <p>Register to publish posts, join conversations, and manage your forum profile.</p>
+
+    {{if .Error}}
+        <p class="error">{{.Error}}</p>
+    {{end}}
+
+    <form method="POST" action="/register">
+        <div class="form-group">
+            <label for="username">Username *</label>
+            <input type="text" id="username" name="username" value="{{.Username}}" placeholder="Choose a username" required>
+        </div>
+        <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" value="{{.Email}}" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Password *</label>
+            <input type="password" id="password" name="password" placeholder="Create a password" required minlength="6">
+        </div>
+        <div class="form-group">
+            <label for="firstname">First Name</label>
+            <input type="text" id="firstname" name="firstname" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="lastname">Last Name</label>
+            <input type="text" id="lastname" name="lastname" placeholder="Optional">
+        </div>
+        <button type="submit">Register</button>
+    </form>
+
+    <p>Already have an account? <a href="/login">Login</a></p>
+</div>
+{{end}}

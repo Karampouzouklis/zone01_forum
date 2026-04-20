@@ -1,0 +1,135 @@
+{{define "title"}}My Activity{{end}}
+
+{{define "content"}}
+{{if .User}}
+    {{if .User.IsAdmin}}{{template "admin-sidebar" .}}
+    {{else if .User.IsModerator}}{{template "mod-sidebar" .}}
+    {{else if eq .User.Role "user"}}{{template "user-sidebar" .}}{{end}}
+{{end}}
+
+<div class="page-shell">
+    <section class="hero-panel">
+        <div class="section-label">Your Space</div>
+        <h1>My Activity</h1>
+        <p>Review your posts, liked threads, and comments from one dashboard.</p>
+    </section>
+
+    <div class="accordion">
+        <div class="accordion-item open" id="acc-posts">
+            <div class="accordion-header" onclick="toggleAccordion('acc-posts')">
+                <span class="accordion-title">
+                    My Posts
+                    <span class="accordion-badge">{{len .MyPosts}}</span>
+                </span>
+                <span class="accordion-chevron">▼</span>
+            </div>
+            <div class="accordion-body">
+                {{if .MyPosts}}
+                <table class="activity-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {{range .MyPosts}}
+                    <tr>
+                        <td><a href="/post/{{.ID}}">{{.Title}}</a></td>
+                        <td style="white-space:nowrap;color:var(--muted)">{{fmtDate .CreatedAt}}</td>
+                        <td>
+                            <div class="td-actions">
+                                <a href="/post/edit/{{.ID}}" class="btn btn-outline">Edit</a>
+                                <form method="POST" action="/post/delete">
+                                    <input type="hidden" name="post_id" value="{{.ID}}">
+                                    <button class="btn btn-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+                {{else}}<p class="activity-empty">No posts yet.</p>{{end}}
+            </div>
+        </div>
+
+        <div class="accordion-item" id="acc-liked">
+            <div class="accordion-header" onclick="toggleAccordion('acc-liked')">
+                <span class="accordion-title">
+                    Posts I Liked
+                    <span class="accordion-badge">{{len .LikedPosts}}</span>
+                </span>
+                <span class="accordion-chevron">▼</span>
+            </div>
+            <div class="accordion-body">
+                {{if .LikedPosts}}
+                <table class="activity-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {{range .LikedPosts}}
+                    <tr>
+                        <td><a href="/post/{{.ID}}">{{.Title}}</a></td>
+                        <td style="color:var(--muted)">{{.Username}}</td>
+                        <td style="white-space:nowrap;color:var(--muted)">{{fmtDate .CreatedAt}}</td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+                {{else}}<p class="activity-empty">No liked posts yet.</p>{{end}}
+            </div>
+        </div>
+
+        <div class="accordion-item" id="acc-comments">
+            <div class="accordion-header" onclick="toggleAccordion('acc-comments')">
+                <span class="accordion-title">
+                    My Comments
+                    <span class="accordion-badge">{{len .MyComments}}</span>
+                </span>
+                <span class="accordion-chevron">▼</span>
+            </div>
+            <div class="accordion-body">
+                {{if .MyComments}}
+                <table class="activity-table">
+                    <thead>
+                        <tr>
+                            <th>Comment</th>
+                            <th>Post</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {{range .MyComments}}
+                    <tr>
+                        <td>{{.Content}}</td>
+                        <td style="white-space:nowrap"><a href="/post/{{.PostID}}">View post</a></td>
+                        <td style="white-space:nowrap;color:var(--muted)">{{fmtTime .CreatedAt}}</td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+                {{else}}<p class="activity-empty">No comments yet.</p>{{end}}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleAccordion(id) {
+    document.getElementById(id).classList.toggle('open');
+}
+</script>
+
+{{if .User}}
+    {{if .User.IsAdmin}}{{template "admin-sidebar-end" .}}
+    {{else if .User.IsModerator}}{{template "mod-sidebar-end" .}}
+    {{else if eq .User.Role "user"}}{{template "user-sidebar-end" .}}{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,136 @@
+{{define "title"}}Forum{{end}}
+
+{{define "content"}}
+{{if .User}}
+    {{if .User.IsAdmin}}{{template "admin-sidebar" .}}
+    {{else if .User.IsModerator}}{{template "mod-sidebar" .}}
+    {{else if eq .User.Role "user"}}{{template "user-sidebar" .}}{{end}}
+{{end}}
+
+<div class="page-shell">
+    <section class="hero-panel">
+        <div class="section-label">Community Forum</div>
+        <h1>Share ideas, questions, and conversations without losing the thread.</h1>
+        <p>
+            Browse categories, follow active discussions, and jump into the newest posts from the community.
+        </p>
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <strong>{{.Pagination.TotalPosts}}</strong>
+                <span>posts in this view</span>
+            </div>
+            <div class="hero-stat">
+                <strong>{{len .Categories}}</strong>
+                <span>categories</span>
+            </div>
+            <div class="hero-stat">
+                <strong>{{.TotalUsers}}</strong>
+                <span>registered members</span>
+            </div>
+        </div>
+        <div class="hero-actions">
+            <a href="/" class="nav-pill">Browse All Posts</a>
+            {{if .User}}
+            <a href="/post/create" class="nav-cta">Start a Discussion</a>
+            {{else}}
+            <a href="/register" class="nav-cta">Join the Forum</a>
+            {{end}}
+        </div>
+    </section>
+
+    <div class="posts-header">
+        <div>
+            <div class="section-label">Explore</div>
+            <h1>Latest Posts</h1>
+            <p class="posts-subtitle">
+                Page {{.Pagination.Page}} of {{.Pagination.TotalPages}}
+            </p>
+        </div>
+        {{if .User}}
+        <a href="/post/create" class="btn">New Post</a>
+        {{end}}
+    </div>
+
+    <div class="filters">
+        <a href="/" class="filter-link {{if not .Filter}}{{if not .CategoryID}}active{{end}}{{end}}">All</a>
+        {{range .Categories}}
+            <a href="/?category={{.ID}}" class="filter-link {{if eq $.CategoryID .ID}}active{{end}}">{{.Name}}</a>
+        {{end}}
+        {{if .User}}
+            <a href="/?filter=mine" class="filter-link {{if eq .Filter "mine"}}active{{end}}">My Posts</a>
+            <a href="/?filter=liked" class="filter-link {{if eq .Filter "liked"}}active{{end}}">Liked</a>
+        {{end}}
+    </div>
+
+    <div class="stack">
+        {{if .Posts}}
+            {{range .Posts}}
+            <article class="post-card">
+                <div class="post-card-top">
+                    <div>
+                        <div class="section-label">Discussion</div>
+                        <h2><a href="/post/{{.ID}}">{{.Title}}</a></h2>
+                    </div>
+                    <a href="/post/{{.ID}}" class="post-card-link">Open</a>
+                </div>
+                <div class="post-meta">
+                    <span>By {{.Username}}</span>
+                    <span>{{fmtDate .CreatedAt}}</span>
+                </div>
+                <p class="post-preview">{{excerpt .Content 180}}</p>
+                {{if .Categories}}
+                <div class="categories">
+                    {{range .Categories}}
+                        <span class="tag">{{.}}</span>
+                    {{end}}
+                </div>
+                {{end}}
+                <div class="reactions" data-reaction-target="post-{{.ID}}">
+                    <button class="reaction-btn" data-type="post" data-id="{{.ID}}" data-value="1">
+                        Like <span class="count">{{.Likes}}</span>
+                    </button>
+                    <button class="reaction-btn" data-type="post" data-id="{{.ID}}" data-value="-1">
+                        Dislike <span class="count">{{.Dislikes}}</span>
+                    </button>
+                    <a href="/post/{{.ID}}" class="btn btn-outline">Open Thread</a>
+                </div>
+            </article>
+            {{end}}
+        {{else}}
+            <div class="post-card empty-state">No posts yet. Be the first to start a conversation.</div>
+        {{end}}
+    </div>
+
+    {{if gt .Pagination.TotalPages 1}}
+    <div class="pagination">
+        {{if .Pagination.HasPrev}}
+        <a href="{{.Pagination.PrevURL}}" class="pagination-link">Previous</a>
+        {{else}}
+        <span class="pagination-link pagination-link-disabled">Previous</span>
+        {{end}}
+
+        <div class="pagination-pages">
+            {{range .Pagination.PageLinks}}
+                {{if .IsActive}}
+                <span class="pagination-link pagination-link-active">{{.Number}}</span>
+                {{else}}
+                <a href="{{.URL}}" class="pagination-link">{{.Number}}</a>
+                {{end}}
+            {{end}}
+        </div>
+
+        {{if .Pagination.HasNext}}
+        <a href="{{.Pagination.NextURL}}" class="pagination-link">Next</a>
+        {{else}}
+        <span class="pagination-link pagination-link-disabled">Next</span>
+        {{end}}
+    </div>
+    {{end}}
+</div>
+
+{{if .User}}
+    {{if .User.IsAdmin}}{{template "admin-sidebar-end" .}}
+    {{else if .User.IsModerator}}{{template "mod-sidebar-end" .}}
+    {{else if eq .User.Role "user"}}{{template "user-sidebar-end" .}}{{end}}
+{{end}}
+{{end}}
