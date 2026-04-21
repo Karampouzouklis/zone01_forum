@@ -57,10 +57,15 @@ git clone https://platform.zone01.gr/git/asofia/forum
 
 # Navigate to the project directory
 cd forum
+```
+
+Copy `.env.example` to `.env` if you want a local reference file for environment values:
+
+```bash
 cp .env.example .env
 ```
 
-Fill in the Google and GitHub OAuth keys in `.env`.
+When running locally outside Docker, export the variables in your shell before starting the server.
 
 ### Generate a self-signed certificate
 

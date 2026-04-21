@@ -1,13 +1,13 @@
 FROM golang:1.25.3-alpine AS builder
 WORKDIR /src
 
-RUN apk add --no-cache git
+RUN apk add --no-cache build-base git
 
 COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags='-s -w' -o /app/forum ./cmd/server
 
 FROM alpine:3.18

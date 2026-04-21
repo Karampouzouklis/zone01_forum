@@ -8,8 +8,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/joho/godotenv"
-
 	"forum/internal/auth"
 	"forum/internal/category"
 	"forum/internal/comment"
@@ -31,8 +29,6 @@ const (
 )
 
 func main() {
-	_ = godotenv.Load()
-
 	database, err := db.Init(dbPath)
 	if err != nil {
 		log.Fatalf("failed to init db: %v", err)
