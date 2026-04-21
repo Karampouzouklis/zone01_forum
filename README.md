@@ -53,7 +53,7 @@ which gcc
 
 ```bash
 # Clone the repository
-git clone https://platform.zone01.gr/git/asofia/forum
+git clone https://platform.zone01.gr/git/ndoulfis/forum
 
 # Navigate to the project directory
 cd forum
@@ -65,7 +65,9 @@ Copy `.env.example` to `.env` if you want a local reference file for environment
 cp .env.example .env
 ```
 
-When running locally outside Docker, export the variables in your shell before starting the server.
+Regular email/password auth works without OAuth keys.
+
+Google and GitHub login are optional and only appear when the corresponding keys are configured.
 
 ### Generate a self-signed certificate
 
@@ -77,6 +79,16 @@ openssl req -x509 -newkey rsa:4096 -keyout certs/key.pem -out certs/cert.pem \
 
 ## Run
 
+For local development, the easiest option is:
+
+```bash
+./scripts/run-dev.sh
+```
+
+That script loads `.env` if it exists, then runs the server with `go run`.
+
+You can also build and run directly:
+
 ```bash
 CGO_ENABLED=1 go build -o forum ./cmd/server
 ./forum
@@ -84,13 +96,20 @@ CGO_ENABLED=1 go build -o forum ./cmd/server
 
 The application listens on `http://localhost:8080` and redirects to `https://localhost:8443`.
 
+The SQLite database lives at `data/forum.db`.
+
 ## Docker
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
-The SQLite database lives at `data/forum.db`.
+Docker Compose mounts:
+
+- `./data` to persist the SQLite database
+- `./certs` for TLS certificate files
+
+The app will start without OAuth keys, but OAuth login buttons/routes are only enabled when those values are provided.
 
 ## Project Docs
 
