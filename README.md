@@ -7,11 +7,47 @@ A web forum written in Go with a SQLite backend. Supports posts, comments, react
 | | |
 |---|---|
 | Language | Go 1.25.3 |
-| Database | SQLite (pure Go driver) |
+| Database | SQLite via `github.com/mattn/go-sqlite3` |
 | Auth | Session-based + OAuth2 (Google, GitHub) |
 | TLS | TLS 1.2+ with strong cipher suites |
 | Rate limiting | 20 req/s, burst 50 |
 | Container | Docker + Docker Compose |
+
+## SQLite Requirement
+
+This project requires `github.com/mattn/go-sqlite3`.
+
+We are intentionally not standardizing on a pure-Go SQLite driver. A working C toolchain and `CGO_ENABLED=1` are part of the expected development environment.
+
+## Installation Notes
+
+`github.com/mattn/go-sqlite3` requires:
+
+- a C toolchain such as `gcc` or `clang`
+- `CGO_ENABLED=1`
+- SQLite development headers such as `libsqlite3-dev` on Debian/Ubuntu
+
+For Ubuntu or WSL:
+
+1. Install the toolchain.
+
+```bash
+sudo apt update
+sudo apt install build-essential libsqlite3-dev
+```
+
+2. Make sure Go is configured to build with CGO.
+
+```bash
+go env -w CGO_ENABLED=1
+```
+
+3. Optionally verify the environment.
+
+```bash
+go env CGO_ENABLED GOOS GOARCH CC
+which gcc
+```
 
 ## Build
 
@@ -21,14 +57,12 @@ git clone https://platform.zone01.gr/git/asofia/forum
 
 # Navigate to the project directory
 cd forum
-```
-
-```bash
 cp .env.example .env
-# Fill in Google / GitHub OAuth keys
 ```
 
-### Generate a self-signed certificate (for local development)
+Fill in the Google and GitHub OAuth keys in `.env`.
+
+### Generate a self-signed certificate
 
 ```bash
 mkdir -p certs
@@ -39,24 +73,36 @@ openssl req -x509 -newkey rsa:4096 -keyout certs/key.pem -out certs/cert.pem \
 ## Run
 
 ```bash
-go build -o forum ./cmd/server
+CGO_ENABLED=1 go build -o forum ./cmd/server
 ./forum
 ```
 
+The application listens on `http://localhost:8080` and redirects to `https://localhost:8443`.
 
-The application listens on `http://localhost:8080` (redirects → HTTPS) and `https://localhost:8443`.
-
-### Docker
+## Docker
 
 ```bash
 docker-compose up --build
-
-
 ```
+
+## Project Docs
+
+The repo includes a lightweight docs scaffold intended to make human and AI-assisted development safer and more consistent:
+
+- [PROJECT_RECOVERY.md](/home/uadmin/zone01/forum/PROJECT_RECOVERY.md)
+- [AGENTS.md](/home/uadmin/zone01/forum/AGENTS.md)
+- [CONTRIBUTING.md](/home/uadmin/zone01/forum/CONTRIBUTING.md)
+- [ARCHITECTURE.md](/home/uadmin/zone01/forum/ARCHITECTURE.md)
+- [docs/adr/README.md](/home/uadmin/zone01/forum/docs/adr/README.md)
+- [docs/adr/0000-template.md](/home/uadmin/zone01/forum/docs/adr/0000-template.md)
+- [docs/adr/0001-keep-mattn-sqlite3.md](/home/uadmin/zone01/forum/docs/adr/0001-keep-mattn-sqlite3.md)
+- [docs/trd/TEMPLATE.md](/home/uadmin/zone01/forum/docs/trd/TEMPLATE.md)
+- [docs/delivery/01edu-forum-scope.md](/home/uadmin/zone01/forum/docs/delivery/01edu-forum-scope.md)
+- [docs/delivery/01edu-forum-audit-checklist.md](/home/uadmin/zone01/forum/docs/delivery/01edu-forum-audit-checklist.md)
 
 ## Structure
 
-```
+```text
 forum/
 ├── cmd/server/         # main, routes
 ├── internal/
@@ -64,12 +110,12 @@ forum/
 │   ├── post/           # post creation & display
 │   ├── comment/        # comments
 │   ├── reaction/       # likes/dislikes
-│   ├── notification/   # notifications (SSE hub)
+│   ├── notification/   # notifications
 │   ├── moderation/     # content moderation
 │   ├── category/       # post categories
 │   ├── user/           # users
-│   ├── db/             # SQLite initialisation
-│   └── middleware/     # rate limiter
+│   ├── db/             # SQLite initialization and migrations
+│   └── middleware/     # rate limiter and related middleware
 └── web/
     ├── templates/      # HTML templates
     └── static/         # CSS, JS, assets
