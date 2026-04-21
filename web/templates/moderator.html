@@ -1,0 +1,35 @@
+{{define "title"}}Moderator Panel{{end}}
+
+{{define "content"}}
+{{template "mod-sidebar" .}}
+
+<div class="page-shell">
+    <section class="hero-panel">
+        <div class="section-label">Moderator Workspace</div>
+        <h1>My Reports</h1>
+        <p>Review moderation actions and admin responses from one place.</p>
+    </section>
+
+    <section>
+        <h2>Reported Items</h2>
+        {{if .Reports}}
+            <div class="stack">
+            {{range .Reports}}
+            <div class="post-card">
+                <div class="post-meta">
+                    <span>{{fmtTime .CreatedAt}}</span>
+                    <span class="tag">{{.Reason}}</span>
+                    <span class="tag">{{.Status}}</span>
+                </div>
+                {{if .PostID}}<p class="notification-copy">Post ID: <a href="/post/{{.PostID}}" target="_blank">{{.PostID}}</a></p>{{end}}
+                {{if .CommentID}}<p class="notification-copy">Comment ID: {{.CommentID}}</p>{{end}}
+                {{if .AdminReply}}<p class="notification-copy"><strong>Admin reply:</strong> {{.AdminReply}}</p>{{end}}
+            </div>
+            {{end}}
+            </div>
+        {{else}}<p class="muted">You have no reports yet.</p>{{end}}
+    </section>
+</div>
+
+{{template "mod-sidebar-end" .}}
+{{end}}

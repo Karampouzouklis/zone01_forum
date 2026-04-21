@@ -1,0 +1,171 @@
+{{define "title"}}{{.Post.Title}}{{end}}
+
+{{define "content"}}
+{{if .User}}{{if .User.IsAdmin}}{{template "admin-sidebar" .}}{{else if .User.IsModerator}}{{template "mod-sidebar" .}}{{else if eq .User.Role "user"}}{{template "user-sidebar" .}}{{end}}{{end}}
+<div class="page-shell">
+    <article class="post-full">
+        <a href="/" class="nav-pill">Back to Home</a>
+        <div class="section-label" style="margin-top:1rem;">Discussion Thread</div>
+        <h1>{{.Post.Title}}</h1>
+
+        <div class="post-meta">
+            <span>By {{.Post.Username}}</span>
+            <span>{{fmtTime .Post.CreatedAt}}</span>
+        </div>
+
+        {{if .Post.Categories}}
+        <div class="categories" style="margin-top:0.5rem;">
+            {{range .Post.Categories}}
+                <span class="tag">{{.}}</span>
+            {{end}}
+        </div>
+        {{end}}
+
+        <div class="post-body">{{.Post.Content}}</div>
+
+        {{if .Post.ImagePath}}
+        <div class="post-image" style="margin-top:1rem;">
+            <img src="{{.Post.ImagePath}}" alt="post image">
+        </div>
+        {{end}}
+
+        <div class="reactions" data-reaction-target="post-{{.Post.ID}}" style="margin-top:1.25rem;">
+            <button class="reaction-btn" data-type="post" data-id="{{.Post.ID}}" data-value="1">
+                Like <span class="count">{{.Post.Likes}}</span>
+            </button>
+            <button class="reaction-btn" data-type="post" data-id="{{.Post.ID}}" data-value="-1">
+                Dislike <span class="count">{{.Post.Dislikes}}</span>
+            </button>
+        </div>
+
+        {{if .User}}
+        <div class="post-toolbar" style="margin-top:1rem;">
+            {{if eq .User.ID .Post.UserID}}
+                <a href="/post/edit/{{.Post.ID}}" class="btn btn-outline">Edit Post</a>
+                {{if not .User.IsModerator}}
+                <form method="POST" action="/post/delete">
+                    <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                    <button class="btn btn-danger">Delete Post</button>
+                </form>
+                {{end}}
+            {{end}}
+
+            {{if and .User.IsModerator (not .User.IsAdmin)}}
+                <form method="POST" action="/moderator/post/delete">
+                    <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                    <button class="btn btn-danger">Delete Post</button>
+                </form>
+                {{if ne .User.ID .Post.UserID}}
+                <form method="POST" action="/moderator/post/report" class="form-actions">
+                    <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                    <select name="reason">
+                        <option value="irrelevant">Irrelevant</option>
+                        <option value="obscene">Obscene</option>
+                        <option value="illegal">Illegal</option>
+                        <option value="insulting">Insulting</option>
+                    </select>
+                    <button class="btn">Report Post</button>
+                </form>
+                {{end}}
+            {{end}}
+
+            {{if .User.IsAdmin}}
+            <form method="POST" action="/admin/post/delete">
+                <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                <button class="btn btn-danger">Delete Post</button>
+            </form>
+            {{end}}
+        </div>
+        {{end}}
+    </article>
+
+    <section class="comments-section">
+        <h2>Comments {{if .Comments}}({{len .Comments}}){{end}}</h2>
+
+        {{range .Comments}}
+        <div class="comment-card">
+            <div class="post-meta">
+                <span>{{.Username}}</span>
+                <span>{{fmtTime .CreatedAt}}</span>
+            </div>
+            <p>{{.Content}}</p>
+            <div class="reactions" data-reaction-target="comment-{{.ID}}" style="margin-top:0.75rem;">
+                <button class="reaction-btn" data-type="comment" data-id="{{.ID}}" data-value="1">
+                    Like <span class="count">{{.Likes}}</span>
+                </button>
+                <button class="reaction-btn" data-type="comment" data-id="{{.ID}}" data-value="-1">
+                    Dislike <span class="count">{{.Dislikes}}</span>
+                </button>
+            </div>
+            {{if $.User}}
+                {{if eq $.User.ID .UserID}}
+                <div class="form-actions" style="margin-top:0.85rem;">
+                    <form method="POST" action="/comment/edit" style="display:flex;gap:0.5rem;align-items:center;flex:1;flex-wrap:wrap;">
+                        <input type="hidden" name="comment_id" value="{{.ID}}">
+                        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+                        <input type="text" name="content" value="{{.Content}}" style="flex:1;min-width:220px;">
+                    </form>
+                    {{if not $.User.IsModerator}}
+                    <form method="POST" action="/comment/delete">
+                        <input type="hidden" name="comment_id" value="{{.ID}}">
+                        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+                        <button class="btn btn-danger">Delete</button>
+                    </form>
+                    {{end}}
+                </div>
+                {{end}}
+                {{if and $.User.IsModerator (not $.User.IsAdmin)}}
+                <div class="form-actions" style="margin-top:0.85rem;">
+                    <form method="POST" action="/moderator/comment/delete">
+                        <input type="hidden" name="comment_id" value="{{.ID}}">
+                        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+                        <button class="btn btn-danger">Delete</button>
+                    </form>
+                    {{if ne $.User.ID .UserID}}
+                    <form method="POST" action="/moderator/comment/report" class="form-actions">
+                        <input type="hidden" name="comment_id" value="{{.ID}}">
+                        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+                        <select name="reason">
+                            <option value="irrelevant">Irrelevant</option>
+                            <option value="obscene">Obscene</option>
+                            <option value="illegal">Illegal</option>
+                            <option value="insulting">Insulting</option>
+                        </select>
+                        <button class="btn">Report</button>
+                    </form>
+                    {{end}}
+                </div>
+                {{end}}
+                {{if $.User.IsAdmin}}
+                <form method="POST" action="/admin/comment/delete" style="margin-top:0.85rem;">
+                    <input type="hidden" name="comment_id" value="{{.ID}}">
+                    <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+                    <button class="btn btn-danger">Delete</button>
+                </form>
+                {{end}}
+            {{end}}
+        </div>
+        {{else}}
+            <div class="comment-card empty-state">No comments yet. Be the first to join the thread.</div>
+        {{end}}
+
+        {{if .User}}
+        <div class="comment-form">
+            <div class="section-label">Join The Discussion</div>
+            <h3>Add a Comment</h3>
+            <form method="POST" action="/comment/create">
+                <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                <div class="form-group">
+                    <label for="content">Your Comment</label>
+                    <textarea id="content" name="content" placeholder="Write your comment..." required></textarea>
+                </div>
+                <button type="submit" class="btn">Post Comment</button>
+            </form>
+        </div>
+        {{else}}
+        <div class="comment-card empty-state"><a href="/login">Login</a> to leave a comment.</div>
+        {{end}}
+    </section>
+</div>
+{{if .User}}{{if .User.IsAdmin}}{{template "admin-sidebar-end" .}}{{else if .User.IsModerator}}{{template "mod-sidebar-end" .}}{{else if eq .User.Role "user"}}{{template "user-sidebar-end" .}}{{end}}{{end}}
+{{end}}

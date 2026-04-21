@@ -1,0 +1,30 @@
+{{define "user-sidebar"}}
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <nav class="admin-nav">
+            <a href="/post/create" class="admin-nav-item">✏️ New Post</a>
+            <a href="/notifications" class="admin-nav-item">🔔 Notifications</a>
+            <a href="/activity" class="admin-nav-item">📊 Activity</a>
+            {{if eq .User.Role "user"}}
+            <form method="POST" action="/moderator/request" style="margin-top:0.25rem">
+                <button type="submit" class="admin-nav-item" style="width:100%;text-align:left;background:none;border:none;cursor:pointer;font:inherit;color:inherit">🛡 Request Mod</button>
+            </form>
+            {{end}}
+        </nav>
+    </aside>
+    <div class="admin-content">
+{{end}}
+
+{{define "user-sidebar-end"}}
+    </div>
+</div>
+<script>
+(function() {
+    var path = location.pathname;
+    document.querySelectorAll('.admin-sidebar .admin-nav-item[href]').forEach(function(a) {
+        var u = new URL(a.href, location.origin);
+        if (u.pathname === path) a.classList.add('active');
+    });
+}());
+</script>
+{{end}}

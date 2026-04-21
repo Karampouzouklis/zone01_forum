@@ -1,0 +1,31 @@
+{{define "admin-sidebar"}}
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <nav class="admin-nav">
+            <a href="/post/create" class="admin-nav-item">✏️ New Post</a>
+            <a href="/admin?tab=notifications" class="admin-nav-item">🔔 Notifications</a>
+            <a href="/admin?tab=users" class="admin-nav-item">👥 Users</a>
+            <a href="/admin?tab=moderator" class="admin-nav-item">🛡 Mod Requests</a>
+            <a href="/admin?tab=reports" class="admin-nav-item">📋 Reports</a>
+            <a href="/admin?tab=categories" class="admin-nav-item">🏷 Categories</a>
+            <a href="/activity" class="admin-nav-item">📊 Activity</a>
+        </nav>
+    </aside>
+    <div class="admin-content">
+{{end}}
+
+{{define "admin-sidebar-end"}}
+    </div>
+</div>
+<script>
+(function() {
+    var path = location.pathname;
+    var tab  = new URLSearchParams(location.search).get('tab') || '';
+    document.querySelectorAll('.admin-sidebar .admin-nav-item[href]').forEach(function(a) {
+        var u = new URL(a.href, location.origin);
+        var at = u.searchParams.get('tab') || '';
+        if (u.pathname === path && at === tab) a.classList.add('active');
+    });
+}());
+</script>
+{{end}}

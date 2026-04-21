@@ -1,0 +1,18 @@
+services:
+  forum:
+    build: .
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    environment:
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      BASE_URL: ${BASE_URL:-}
+      PORT: ${PORT:-}
+      HTTPS_PORT: ${HTTPS_PORT:-}
+    volumes:
+      - ./data:/app/data
+      - ./certs:/app/certs:ro
+    restart: unless-stopped

@@ -1,0 +1,53 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{block "title" .}}Forum{{end}}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%2338bdf8'/><text x='50' y='62' text-anchor='middle' font-size='52' fill='%230b1120' font-family='Arial'>F</text></svg>">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="site-nav">
+            <div class="nav-primary">
+                <a href="/" class="nav-brand">Forum</a>
+                <div class="nav-links">
+                    <a href="/">Home</a>
+                    {{if .User}}
+                        <a href="/post/create">New Post</a>
+                        {{if .User.IsAdmin}}<a href="/admin">Admin</a>{{end}}
+                        {{if .User.IsModerator}}{{if not .User.IsAdmin}}<a href="/moderator">Moderator</a>{{end}}{{end}}
+                        <a href="/activity">Activity</a>
+                    {{end}}
+                </div>
+            </div>
+            <div class="nav-actions">
+                {{if .User}}
+                    <span class="nav-welcome">Hello, {{.User.Username}}</span>
+                    {{if .User.IsAdmin}}
+                    <a href="/admin?tab=notifications" id="notif-link" class="nav-pill">Notifications <span id="notif-count"></span></a>
+                    {{else}}
+                    <a href="/notifications" id="notif-link" class="nav-pill">Notifications <span id="notif-count"></span></a>
+                    {{end}}
+                    <a href="/logout" class="nav-cta nav-cta-muted">Logout</a>
+                {{else}}
+                    <a href="/login" class="nav-cta nav-cta-muted">Login</a>
+                    <a href="/register" class="nav-cta">Register</a>
+                {{end}}
+            </div>
+        </nav>
+    </header>
+
+    <main class="site-main {{block "bodyclass" .}}{{end}}">
+        {{block "content" .}}{{end}}
+    </main>
+
+    <footer class="site-footer">
+        <p>Forum &copy; 2026</p>
+    </footer>
+</body>
+</html>
+{{end}}
