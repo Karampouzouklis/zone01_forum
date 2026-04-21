@@ -17,11 +17,19 @@ func NewOAuthHandler(service *OAuthService) *OAuthHandler {
 
 // GoogleLogin redirects the user to Google's consent screen.
 func (h *OAuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
+	if !h.service.GoogleEnabled() {
+		templates.RenderError(w, http.StatusNotFound, "Google login is not configured")
+		return
+	}
 	http.Redirect(w, r, h.service.GoogleAuthURL(w), http.StatusTemporaryRedirect)
 }
 
 // GoogleCallback handles Google's redirect back to the app.
 func (h *OAuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
+	if !h.service.GoogleEnabled() {
+		templates.RenderError(w, http.StatusNotFound, "Google login is not configured")
+		return
+	}
 	if !VerifyState(r, r.URL.Query().Get("state")) {
 		templates.RenderError(w, http.StatusBadRequest, "invalid OAuth state")
 		return
@@ -46,12 +54,20 @@ func (h *OAuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 
 // GitHubLogin redirects the user to GitHub's consent screen.
 func (h *OAuthHandler) GitHubLogin(w http.ResponseWriter, r *http.Request) {
+	if !h.service.GitHubEnabled() {
+		templates.RenderError(w, http.StatusNotFound, "GitHub login is not configured")
+		return
+	}
 	http.Redirect(w, r, h.service.GitHubAuthURL(w), http.StatusTemporaryRedirect)
 }
 
 // GitHubCallback handles GitHub's redirect back to the app.
 // Both new and existing users are logged in immediately using their GitHub profile.
 func (h *OAuthHandler) GitHubCallback(w http.ResponseWriter, r *http.Request) {
+	if !h.service.GitHubEnabled() {
+		templates.RenderError(w, http.StatusNotFound, "GitHub login is not configured")
+		return
+	}
 	if !VerifyState(r, r.URL.Query().Get("state")) {
 		templates.RenderError(w, http.StatusBadRequest, "invalid OAuth state")
 		return

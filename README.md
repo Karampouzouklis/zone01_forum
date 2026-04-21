@@ -90,6 +90,8 @@ The application listens on `http://localhost:8080` and redirects to `https://loc
 docker-compose up --build
 ```
 
+The SQLite database lives at `data/forum.db`.
+
 ## Project Docs
 
 The repo includes a lightweight docs scaffold intended to make human and AI-assisted development safer and more consistent:

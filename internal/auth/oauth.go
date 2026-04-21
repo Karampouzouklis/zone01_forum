@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,8 @@ import (
 
 	"forum/internal/user"
 )
+
+var ErrOAuthDisabled = errors.New("oauth provider is not configured")
 
 // oauthConfig holds the settings for one OAuth2 provider.
 type oauthConfig struct {
@@ -63,18 +66,35 @@ func NewOAuthService(
 	}
 }
 
+func (s *OAuthService) GoogleEnabled() bool {
+	return s.google.clientID != "" && s.google.clientSecret != ""
+}
+
+func (s *OAuthService) GitHubEnabled() bool {
+	return s.github.clientID != "" && s.github.clientSecret != ""
+}
+
 // GoogleAuthURL builds the Google authorization URL and sets the CSRF state cookie.
 func (s *OAuthService) GoogleAuthURL(w http.ResponseWriter) string {
+	if !s.GoogleEnabled() {
+		return ""
+	}
 	return buildAuthURL(w, s.google)
 }
 
 // GitHubAuthURL builds the GitHub authorization URL and sets the CSRF state cookie.
 func (s *OAuthService) GitHubAuthURL(w http.ResponseWriter) string {
+	if !s.GitHubEnabled() {
+		return ""
+	}
 	return buildAuthURL(w, s.github)
 }
 
 // HandleGoogle exchanges the callback code for a session.
 func (s *OAuthService) HandleGoogle(code string) (*user.Session, error) {
+	if !s.GoogleEnabled() {
+		return nil, ErrOAuthDisabled
+	}
 	token, err := exchangeCode(s.google, code)
 	if err != nil {
 		return nil, fmt.Errorf("google token exchange: %w", err)
@@ -103,6 +123,9 @@ func (s *OAuthService) HandleGoogle(code string) (*user.Session, error) {
 // HandleGitHub exchanges the callback code for a session.
 // New users are created automatically using their GitHub login and email.
 func (s *OAuthService) HandleGitHub(code string) (*user.Session, error) {
+	if !s.GitHubEnabled() {
+		return nil, ErrOAuthDisabled
+	}
 	token, err := exchangeCode(s.github, code)
 	if err != nil {
 		return nil, fmt.Errorf("github token exchange: %w", err)

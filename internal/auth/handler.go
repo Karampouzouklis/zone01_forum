@@ -10,11 +10,13 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service       *Service
+	googleEnabled bool
+	githubEnabled bool
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+func NewHandler(service *Service, googleEnabled, githubEnabled bool) *Handler {
+	return &Handler{service: service, googleEnabled: googleEnabled, githubEnabled: githubEnabled}
 }
 
 // RegisterGet renders the registration form.
@@ -36,12 +38,12 @@ func (h *Handler) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	lastname  := strings.TrimSpace(r.FormValue("lastname"))
 
 	if username == "" || email == "" || password == "" {
-		renderForm(w, "register.html", "Username, email and password are required", username, email)
+		h.renderForm(w, "register.html", "Username, email and password are required", username, email)
 		return
 	}
 
 	if len(password) < 6 {
-		renderForm(w, "register.html", "Password must be at least 6 characters", username, email)
+		h.renderForm(w, "register.html", "Password must be at least 6 characters", username, email)
 		return
 	}
 
@@ -53,7 +55,7 @@ func (h *Handler) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		} else if errors.Is(err, user.ErrUsernameTaken) {
 			msg = "This username is already taken"
 		}
-		renderForm(w, "register.html", msg, username, email)
+		h.renderForm(w, "register.html", msg, username, email)
 		return
 	}
 
@@ -62,7 +64,7 @@ func (h *Handler) RegisterPost(w http.ResponseWriter, r *http.Request) {
 
 // LoginGet renders the login form.
 func (h *Handler) LoginGet(w http.ResponseWriter, r *http.Request) {
-	templates.Render(w, http.StatusOK, "login.html", nil)
+	templates.Render(w, http.StatusOK, "login.html", h.loginData("", ""))
 }
 
 // LoginPost handles login form submission.
@@ -76,13 +78,13 @@ func (h *Handler) LoginPost(w http.ResponseWriter, r *http.Request) {
 	password := r.FormValue("password")
 
 	if email == "" || password == "" {
-		renderForm(w, "login.html", "Email and password are required", "", email)
+		h.renderForm(w, "login.html", "Email and password are required", "", email)
 		return
 	}
 
 	sess, err := h.service.Login(email, password)
 	if errors.Is(err, ErrInvalidCredentials) {
-		renderForm(w, "login.html", "Invalid email or password", "", email)
+		h.renderForm(w, "login.html", "Invalid email or password", "", email)
 		return
 	}
 	if err != nil {
@@ -105,10 +107,24 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 }
 
 // renderForm re-renders a form page with an error message.
-func renderForm(w http.ResponseWriter, page, errMsg, username, email string) {
-	templates.Render(w, http.StatusUnprocessableEntity, page, map[string]any{
+func (h *Handler) renderForm(w http.ResponseWriter, page, errMsg, username, email string) {
+	data := map[string]any{
 		"Error":    errMsg,
 		"Username": username,
 		"Email":    email,
-	})
+	}
+	if page == "login.html" {
+		data["GoogleEnabled"] = h.googleEnabled
+		data["GitHubEnabled"] = h.githubEnabled
+	}
+	templates.Render(w, http.StatusUnprocessableEntity, page, data)
+}
+
+func (h *Handler) loginData(username, email string) map[string]any {
+	return map[string]any{
+		"Username":      username,
+		"Email":         email,
+		"GoogleEnabled": h.googleEnabled,
+		"GitHubEnabled": h.githubEnabled,
+	}
 }

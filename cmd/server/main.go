@@ -23,7 +23,7 @@ import (
 const (
 	defaultHTTPPort  = "8080"
 	defaultHTTPSPort = "8443"
-	dbPath           = "./forum.db"
+	dbPath           = "./data/forum.db"
 	defaultCertFile  = "./certs/cert.pem"
 	defaultKeyFile   = "./certs/key.pem"
 )
@@ -66,7 +66,6 @@ func main() {
 
 	// Services / Handlers
 	authService := auth.NewService(userRepo, sessionRepo)
-	authHandler := auth.NewHandler(authService)
 
 	baseURL := os.Getenv("BASE_URL")
 	if baseURL == "" {
@@ -78,6 +77,7 @@ func main() {
 		baseURL,
 		userRepo, sessionRepo,
 	)
+	authHandler := auth.NewHandler(authService, oauthService.GoogleEnabled(), oauthService.GitHubEnabled())
 	oauthHandler := auth.NewOAuthHandler(oauthService)
 	postHandler := post.NewHandler(postRepo, categoryRepo, commentRepo, reactionRepo, userRepo)
 	commentHandler := comment.NewHandler(commentRepo, notifRepo)

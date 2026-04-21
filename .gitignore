@@ -1,2 +1,11 @@
 .env
-certs/
+.codex
+.codex/
+
+data/*
+!data/.gitkeep
+
+certs/*
+!certs/.gitkeep
+
+forum.db
