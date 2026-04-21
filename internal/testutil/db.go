@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 var dbCounter uint64
@@ -16,8 +16,8 @@ var dbCounter uint64
 // The database is automatically closed when the test finishes.
 func SetupDB(t *testing.T) *sql.DB {
 	t.Helper()
-	name := fmt.Sprintf("file:testdb_%d?mode=memory&cache=shared&_pragma=foreign_keys(1)", atomic.AddUint64(&dbCounter, 1))
-	db, err := sql.Open("sqlite", name)
+	name := fmt.Sprintf("file:testdb_%d?mode=memory&cache=shared", atomic.AddUint64(&dbCounter, 1))
+	db, err := sql.Open("sqlite3", name)
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
