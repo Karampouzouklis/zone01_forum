@@ -125,6 +125,7 @@ The repo includes a lightweight docs scaffold intended to make human and AI-assi
 - [docs/trd/TEMPLATE.md](/home/uadmin/zone01/forum/docs/trd/TEMPLATE.md)
 - [docs/delivery/01edu-forum-scope.md](/home/uadmin/zone01/forum/docs/delivery/01edu-forum-scope.md)
 - [docs/delivery/01edu-forum-audit-checklist.md](/home/uadmin/zone01/forum/docs/delivery/01edu-forum-audit-checklist.md)
+- [docs/delivery/ROADMAP.md](/home/uadmin/zone01/forum/docs/delivery/ROADMAP.md)
 
 ## Structure
 
