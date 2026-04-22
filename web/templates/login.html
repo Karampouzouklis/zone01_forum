@@ -1,6 +1,11 @@
 {{define "title"}}Login{{end}}
 
 {{define "content"}}
+<div class="login-stack">
+    {{if .Message}}
+        <p class="flash-error session-alert">{{.Message}}</p>
+    {{end}}
+
 <div class="form-container">
     <div class="section-label">Welcome Back</div>
     <h1>Login</h1>
@@ -48,5 +53,6 @@
         {{end}}
     </div>
     {{end}}
+</div>
 </div>
 {{end}}

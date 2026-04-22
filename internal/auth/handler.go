@@ -31,11 +31,11 @@ func (h *Handler) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	username  := strings.TrimSpace(r.FormValue("username"))
-	email     := strings.TrimSpace(r.FormValue("email"))
-	password  := r.FormValue("password")
+	username := strings.TrimSpace(r.FormValue("username"))
+	email := strings.TrimSpace(r.FormValue("email"))
+	password := r.FormValue("password")
 	firstname := strings.TrimSpace(r.FormValue("firstname"))
-	lastname  := strings.TrimSpace(r.FormValue("lastname"))
+	lastname := strings.TrimSpace(r.FormValue("lastname"))
 
 	if username == "" || email == "" || password == "" {
 		h.renderForm(w, "register.html", "Username, email and password are required", username, email)
@@ -64,7 +64,7 @@ func (h *Handler) RegisterPost(w http.ResponseWriter, r *http.Request) {
 
 // LoginGet renders the login form.
 func (h *Handler) LoginGet(w http.ResponseWriter, r *http.Request) {
-	templates.Render(w, http.StatusOK, "login.html", h.loginData("", ""))
+	templates.Render(w, http.StatusOK, "login.html", h.loginData("", "", PopFlashMessage(w, r)))
 }
 
 // LoginPost handles login form submission.
@@ -74,7 +74,7 @@ func (h *Handler) LoginPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	email    := strings.TrimSpace(r.FormValue("email"))
+	email := strings.TrimSpace(r.FormValue("email"))
 	password := r.FormValue("password")
 
 	if email == "" || password == "" {
@@ -120,10 +120,11 @@ func (h *Handler) renderForm(w http.ResponseWriter, page, errMsg, username, emai
 	templates.Render(w, http.StatusUnprocessableEntity, page, data)
 }
 
-func (h *Handler) loginData(username, email string) map[string]any {
+func (h *Handler) loginData(username, email, message string) map[string]any {
 	return map[string]any{
 		"Username":      username,
 		"Email":         email,
+		"Message":       message,
 		"GoogleEnabled": h.googleEnabled,
 		"GitHubEnabled": h.githubEnabled,
 	}

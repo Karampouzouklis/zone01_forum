@@ -31,6 +31,11 @@ func (s *Service) LoadUser(next http.Handler) http.Handler {
 			u, err := s.GetUserFromToken(token)
 			if err == nil {
 				r = r.WithContext(context.WithValue(r.Context(), userContextKey, u))
+			} else if shouldRedirectToLogin(r, err) {
+				ClearCookie(w)
+				SetFlashMessage(w, "Your session ended because you logged in from another browser.")
+				http.Redirect(w, r, "/login", http.StatusSeeOther)
+				return
 			}
 		}
 		next.ServeHTTP(w, r)
@@ -41,4 +46,17 @@ func (s *Service) LoadUser(next http.Handler) http.Handler {
 func GetUserFromContext(r *http.Request) *user.User {
 	u, _ := r.Context().Value(userContextKey).(*user.User)
 	return u
+}
+
+func shouldRedirectToLogin(r *http.Request, err error) bool {
+	if err == nil {
+		return false
+	}
+	if r.Method != http.MethodGet {
+		return false
+	}
+	if r.URL.Path == "/login" {
+		return false
+	}
+	return err == ErrSessionNotFound || err == ErrSessionExpired
 }

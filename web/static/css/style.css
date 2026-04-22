@@ -568,6 +568,22 @@ button.btn-warning:hover {
     margin: 3rem auto;
 }
 
+.login-stack {
+    width: min(100%, 540px);
+    margin: 3rem auto;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.login-stack .form-container {
+    width: 100%;
+    margin: 0;
+}
+
+.session-alert {
+    margin-bottom: 0;
+}
+
 .form-container h1,
 .create-post h1 {
     font-size: clamp(1.9rem, 2.4vw, 2.4rem);

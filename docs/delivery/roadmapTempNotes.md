@@ -1,7 +1,0 @@
-- Cert not recognized by browsers
-- Image not saved when posting
-- Post title and content dissapear after error posting
-- Like/Dislike color issue? (hover blue in like and dislike. stays blue on like, red on dislike, but gray after refresh or page load)
-- Message on force logout?
-- No auto admin first user. Initial data and mock data.
-- On provider login shouldn't username be equal to email?

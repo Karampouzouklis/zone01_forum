@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -13,11 +14,12 @@ import (
 )
 
 const (
-	cookieName    = "session_token"
-	sessionTTL    = 24 * time.Hour
+	cookieName      = "session_token"
+	flashCookieName = "auth_flash"
+	sessionTTL      = 24 * time.Hour
 )
 
-var ErrSessionExpired  = errors.New("session expired")
+var ErrSessionExpired = errors.New("session expired")
 var ErrSessionNotFound = errors.New("session not found")
 
 type SessionRepository struct {
@@ -116,4 +118,43 @@ func TokenFromRequest(r *http.Request) (string, error) {
 		return "", ErrSessionNotFound
 	}
 	return c.Value, nil
+}
+
+// SetFlashMessage stores a short-lived auth message for the next request.
+func SetFlashMessage(w http.ResponseWriter, message string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     flashCookieName,
+		Value:    url.QueryEscape(message),
+		Path:     "/",
+		MaxAge:   60,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// PopFlashMessage returns the flash message and clears it.
+func PopFlashMessage(w http.ResponseWriter, r *http.Request) string {
+	c, err := r.Cookie(flashCookieName)
+	if err != nil || c.Value == "" {
+		return ""
+	}
+
+	clearFlashMessage(w)
+
+	msg, err := url.QueryUnescape(c.Value)
+	if err != nil {
+		return ""
+	}
+	return msg
+}
+
+func clearFlashMessage(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     flashCookieName,
+		Value:    "",
+		Expires:  time.Unix(0, 0),
+		Path:     "/",
+		HttpOnly: true,
+	})
 }
