@@ -28,9 +28,9 @@
                 {{if .User}}
                     <span class="nav-welcome">Hello, {{.User.Username}}</span>
                     {{if .User.IsAdmin}}
-                    <a href="/admin?tab=notifications" id="notif-link" class="nav-pill">Notifications <span id="notif-count"></span></a>
+                    <a href="/admin?tab=notifications" id="notif-link" class="nav-pill">🔔<span id="notif-count"></span></a>
                     {{else}}
-                    <a href="/notifications" id="notif-link" class="nav-pill">Notifications <span id="notif-count"></span></a>
+                    <a href="/notifications" id="notif-link" class="nav-pill">🔔<span id="notif-count"></span></a>
                     {{end}}
                     <a href="/logout" class="nav-cta nav-cta-muted">Logout</a>
                 {{else}}

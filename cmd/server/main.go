@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"forum/internal/auth"
+	"forum/internal/bootstrap"
 	"forum/internal/category"
 	"forum/internal/comment"
 	"forum/internal/db"
@@ -23,18 +24,45 @@ import (
 const (
 	defaultHTTPPort  = "8080"
 	defaultHTTPSPort = "8443"
-	dbPath           = "./data/forum.db"
+	defaultDBPath    = "./data/forum.db"
 	defaultCertFile  = "./certs/cert.pem"
 	defaultKeyFile   = "./certs/key.pem"
 )
 
 func main() {
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = defaultDBPath
+	}
+
 	database, err := db.Init(dbPath)
 	if err != nil {
 		log.Fatalf("failed to init db: %v", err)
 	}
 	defer database.Close()
 	log.Println("database initialized")
+
+	initialData, err := bootstrap.EnsureInitialData(database, bootstrap.AdminConfig{
+		Username:  os.Getenv("ADMIN_USERNAME"),
+		Email:     os.Getenv("ADMIN_EMAIL"),
+		Password:  os.Getenv("ADMIN_PASSWORD"),
+		Firstname: os.Getenv("ADMIN_FIRSTNAME"),
+		Lastname:  os.Getenv("ADMIN_LASTNAME"),
+	})
+	if err != nil {
+		log.Fatalf("failed to ensure initial data: %v", err)
+	}
+	if initialData.CategoriesCreated > 0 {
+		log.Printf("initial data → seeded %d categories", initialData.CategoriesCreated)
+	}
+	switch {
+	case initialData.AdminCreated:
+		log.Printf("initial data → created bootstrap admin %q", os.Getenv("ADMIN_EMAIL"))
+	case initialData.AdminPresent:
+		log.Print("initial data → admin user already present")
+	case initialData.AdminMissingConfig:
+		log.Print("initial data → no admin found; set ADMIN_USERNAME, ADMIN_EMAIL, and ADMIN_PASSWORD to bootstrap one")
+	}
 
 	// Repositories
 	userRepo := user.NewRepository(database)

@@ -26,8 +26,7 @@ func TestCreate_Success(t *testing.T) {
 	}
 }
 
-// First registered user becomes admin via trigger.
-func TestCreate_FirstUserBecomesAdmin(t *testing.T) {
+func TestCreate_FirstUserDefaultsToRegularUser(t *testing.T) {
 	db := testutil.SetupDB(t)
 	repo := user.NewRepository(db)
 
@@ -39,8 +38,8 @@ func TestCreate_FirstUserBecomesAdmin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetByID: %v", err)
 	}
-	if got.Role != user.RoleAdmin {
-		t.Errorf("first user role = %q, want %q", got.Role, user.RoleAdmin)
+	if got.Role != user.RoleUser {
+		t.Errorf("first user role = %q, want %q", got.Role, user.RoleUser)
 	}
 }
 

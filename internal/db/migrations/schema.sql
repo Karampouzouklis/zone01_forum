@@ -126,11 +126,3 @@ INSERT OR IGNORE INTO Categories (name) VALUES
     ('Politics'),
     ('Health'),
     ('Other');
-
--- First registered user becomes admin
-CREATE TRIGGER IF NOT EXISTS first_user_admin
-AFTER INSERT ON Users
-WHEN (SELECT COUNT(*) FROM Users) = 1
-BEGIN
-    UPDATE Users SET role = 'admin' WHERE id = NEW.id;
-END;

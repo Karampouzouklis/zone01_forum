@@ -69,6 +69,25 @@ Regular email/password auth works without OAuth keys.
 
 Google and GitHub login are optional and only appear when the corresponding keys are configured.
 
+### Bootstrap initial data
+
+The app seeds the default post categories automatically.
+
+If no admin user exists yet, the server can also create one on startup from environment values:
+
+```bash
+ADMIN_USERNAME=admin
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=change-me
+```
+
+Optional fields:
+
+- `ADMIN_FIRSTNAME`
+- `ADMIN_LASTNAME`
+
+This replaces the older "first registered user becomes admin" behavior.
+
 ### Generate a development certificate
 
 For warning-free local HTTPS in a browser, prefer `mkcert`.
@@ -104,6 +123,8 @@ Runtime behavior depends on whether the TLS files exist:
 - if `certs/cert.pem` and `certs/key.pem` exist, the app listens on `http://localhost:8080`, redirects to `https://localhost:8443`, and serves HTTPS there
 - if they do not exist, the app stays on plain `http://localhost:8080` and logs that it started in HTTP-only mode
 
+If no admin exists and the `ADMIN_*` bootstrap values are set, the app also creates the initial admin on startup.
+
 You can also build and run directly:
 
 ```bash
@@ -114,6 +135,16 @@ CGO_ENABLED=1 go build -o forum ./cmd/server
 The default local URLs are `http://localhost:8080` and, when TLS is enabled, `https://localhost:8443`.
 
 The SQLite database lives at `data/forum.db`.
+
+### Optional mock data
+
+To populate a local database with sample users, posts, comments, and reactions:
+
+```bash
+./scripts/seed-mock-data.sh
+```
+
+That command is idempotent, so running it again should not duplicate the demo content.
 
 ## Docker
 

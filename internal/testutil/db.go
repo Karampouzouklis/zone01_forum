@@ -153,13 +153,6 @@ var schemaStatements = []string{
 		FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE
 	)`,
 
-	`CREATE TRIGGER IF NOT EXISTS first_user_admin
-	AFTER INSERT ON Users
-	WHEN (SELECT COUNT(*) FROM Users) = 1
-	BEGIN
-		UPDATE Users SET role = 'admin' WHERE id = NEW.id;
-	END`,
-
 	`INSERT OR IGNORE INTO Categories (name) VALUES
 		('General'), ('Technology'), ('Science'), ('Sports'),
 		('Entertainment'), ('Politics'), ('Health'), ('Other')`,

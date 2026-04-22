@@ -39,6 +39,7 @@ func migrate(db *sql.DB) error {
 	alterations := []string{
 		`ALTER TABLE Users ADD COLUMN provider    TEXT NOT NULL DEFAULT 'local'`,
 		`ALTER TABLE Users ADD COLUMN provider_id TEXT NOT NULL DEFAULT ''`,
+		`DROP TRIGGER IF EXISTS first_user_admin`,
 	}
 	for _, stmt := range alterations {
 		if _, err := db.Exec(stmt); err != nil {

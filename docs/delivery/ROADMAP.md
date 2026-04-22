@@ -160,14 +160,14 @@ This is the higher-level answer to “have we checked the forum and all add-ons?
 - Why it matters:
   - The forum should be easy to initialize from scratch.
   - You want both essential initial data and optional demo/mock content.
-- Verified current behavior:
-  - categories are seeded from [internal/db/migrations/schema.sql](/home/uadmin/zone01/forum/internal/db/migrations/schema.sql)
-  - the first registered user becomes admin on a fresh DB
-  - the current DB already shows this behavior (`local` user with role `admin`)
+- Implemented now:
+  - categories are seeded as initial data
+  - the first-user-admin trigger has been removed
+  - an initial admin can be bootstrapped explicitly from `ADMIN_*` environment values
+  - optional mock/demo data can be added through `./scripts/seed-mock-data.sh`
 - Remaining work:
-  - define a clean initial setup flow
-  - decide whether the admin user should still be created via first registration, or via a dedicated bootstrap mechanism
-  - add optional mock/demo data generation for users, posts, and comments
+  - decide which admin bootstrap values should be used in each environment
+  - manually verify the mock-data flow on a fresh database
 
 ## Required Manual Verification Before Calling The Project Fully Done
 
