@@ -146,10 +146,7 @@ func (h *Handler) CreateGet(w http.ResponseWriter, r *http.Request) {
 		templates.RenderError(w, http.StatusInternalServerError, "could not load categories")
 		return
 	}
-	templates.Render(w, http.StatusOK, "create_post.html", map[string]any{
-		"User":       auth.GetUserFromContext(r),
-		"Categories": cats,
-	})
+	templates.Render(w, http.StatusOK, "create_post.html", createPostViewData(auth.GetUserFromContext(r), cats, "", "", nil, ""))
 }
 
 const (
@@ -174,25 +171,19 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	title := strings.TrimSpace(r.FormValue("title"))
 	content := strings.TrimSpace(r.FormValue("content"))
+	selected := selectedCategoryIDs(r.Form["categories"])
+	cats, _ := h.categories.GetAll()
 
 	if title == "" || content == "" {
-		cats, _ := h.categories.GetAll()
-		templates.Render(w, http.StatusUnprocessableEntity, "create_post.html", map[string]any{
-			"User":       u,
-			"Categories": cats,
-			"Error":      "Title and content are required",
-		})
+		templates.Render(w, http.StatusUnprocessableEntity, "create_post.html",
+			createPostViewData(u, cats, title, content, selected, "Title and content are required"))
 		return
 	}
 
 	imagePath, err := handleImageUpload(r)
 	if err != nil {
-		cats, _ := h.categories.GetAll()
-		templates.Render(w, http.StatusUnprocessableEntity, "create_post.html", map[string]any{
-			"User":       u,
-			"Categories": cats,
-			"Error":      err.Error(),
-		})
+		templates.Render(w, http.StatusUnprocessableEntity, "create_post.html",
+			createPostViewData(u, cats, title, content, selected, err.Error()))
 		return
 	}
 
@@ -417,6 +408,28 @@ func max(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func createPostViewData(u *user.User, categories []*category.Category, title, content string, selected map[int64]bool, errMsg string) map[string]any {
+	return map[string]any{
+		"User":       u,
+		"Categories": categories,
+		"Title":      title,
+		"Content":    content,
+		"Selected":   selected,
+		"Error":      errMsg,
+	}
+}
+
+func selectedCategoryIDs(values []string) map[int64]bool {
+	selected := make(map[int64]bool, len(values))
+	for _, value := range values {
+		id, err := strconv.ParseInt(value, 10, 64)
+		if err == nil {
+			selected[id] = true
+		}
+	}
+	return selected
 }
 
 func (h *Handler) applyPostReactions(userID int64, posts []*Post) {
