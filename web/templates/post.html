@@ -30,10 +30,10 @@
         {{end}}
 
         <div class="reactions" data-reaction-target="post-{{.Post.ID}}" style="margin-top:1.25rem;">
-            <button class="reaction-btn" data-type="post" data-id="{{.Post.ID}}" data-value="1">
+            <button class="reaction-btn {{if eq .Post.UserReaction 1}}liked{{end}}" data-type="post" data-id="{{.Post.ID}}" data-value="1">
                 Like <span class="count">{{.Post.Likes}}</span>
             </button>
-            <button class="reaction-btn" data-type="post" data-id="{{.Post.ID}}" data-value="-1">
+            <button class="reaction-btn {{if eq .Post.UserReaction -1}}disliked{{end}}" data-type="post" data-id="{{.Post.ID}}" data-value="-1">
                 Dislike <span class="count">{{.Post.Dislikes}}</span>
             </button>
         </div>
@@ -90,10 +90,10 @@
             </div>
             <p>{{.Content}}</p>
             <div class="reactions" data-reaction-target="comment-{{.ID}}" style="margin-top:0.75rem;">
-                <button class="reaction-btn" data-type="comment" data-id="{{.ID}}" data-value="1">
+                <button class="reaction-btn {{if eq .UserReaction 1}}liked{{end}}" data-type="comment" data-id="{{.ID}}" data-value="1">
                     Like <span class="count">{{.Likes}}</span>
                 </button>
-                <button class="reaction-btn" data-type="comment" data-id="{{.ID}}" data-value="-1">
+                <button class="reaction-btn {{if eq .UserReaction -1}}disliked{{end}}" data-type="comment" data-id="{{.ID}}" data-value="-1">
                     Dislike <span class="count">{{.Dislikes}}</span>
                 </button>
             </div>

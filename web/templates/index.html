@@ -86,10 +86,10 @@
                 </div>
                 {{end}}
                 <div class="reactions" data-reaction-target="post-{{.ID}}">
-                    <button class="reaction-btn" data-type="post" data-id="{{.ID}}" data-value="1">
+                    <button class="reaction-btn {{if eq .UserReaction 1}}liked{{end}}" data-type="post" data-id="{{.ID}}" data-value="1">
                         Like <span class="count">{{.Likes}}</span>
                     </button>
-                    <button class="reaction-btn" data-type="post" data-id="{{.ID}}" data-value="-1">
+                    <button class="reaction-btn {{if eq .UserReaction -1}}disliked{{end}}" data-type="post" data-id="{{.ID}}" data-value="-1">
                         Dislike <span class="count">{{.Dislikes}}</span>
                     </button>
                     <a href="/post/{{.ID}}" class="btn btn-outline">Open Thread</a>

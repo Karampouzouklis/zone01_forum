@@ -520,13 +520,14 @@ button.btn-warning:hover {
     transition: 0.2s ease;
 }
 
-.reaction-btn:hover,
-.reaction-btn.liked {
+.reaction-btn.liked,
+.reaction-btn[data-value="1"]:hover {
     border-color: var(--primary);
     color: var(--primary);
 }
 
-.reaction-btn.disliked {
+.reaction-btn.disliked,
+.reaction-btn[data-value="-1"]:hover {
     border-color: var(--danger);
     color: #fda4af;
 }

@@ -71,6 +71,9 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 		templates.RenderError(w, http.StatusInternalServerError, "could not load posts")
 		return
 	}
+	if u != nil {
+		h.applyPostReactions(u.ID, posts)
+	}
 
 	cats, err := h.categories.GetAll()
 	if err != nil {
@@ -124,14 +127,14 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 		"CategoryID": categoryID,
 		"TotalUsers": totalUsers,
 		"Pagination": map[string]any{
-			"Page":        page,
-			"TotalPages":  totalPages,
-			"HasPrev":     page > 1,
-			"HasNext":     page < totalPages,
-			"PrevURL":     makePageURL(page - 1),
-			"NextURL":     makePageURL(page + 1),
-			"PageLinks":   pageLinks,
-			"TotalPosts":  totalPosts,
+			"Page":       page,
+			"TotalPages": totalPages,
+			"HasPrev":    page > 1,
+			"HasNext":    page < totalPages,
+			"PrevURL":    makePageURL(page - 1),
+			"NextURL":    makePageURL(page + 1),
+			"PageLinks":  pageLinks,
+			"TotalPosts": totalPosts,
 		},
 	})
 }
@@ -169,7 +172,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	title   := strings.TrimSpace(r.FormValue("title"))
+	title := strings.TrimSpace(r.FormValue("title"))
 	content := strings.TrimSpace(r.FormValue("content"))
 
 	if title == "" || content == "" {
@@ -275,6 +278,11 @@ func (h *Handler) View(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		templates.RenderError(w, http.StatusInternalServerError, "could not load comments")
 		return
+	}
+
+	if currentUser := auth.GetUserFromContext(r); currentUser != nil {
+		p.UserReaction = h.reactions.GetUserPost(currentUser.ID, p.ID)
+		h.applyCommentReactions(currentUser.ID, comments)
 	}
 
 	templates.Render(w, http.StatusOK, "post.html", map[string]any{
@@ -409,4 +417,22 @@ func max(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func (h *Handler) applyPostReactions(userID int64, posts []*Post) {
+	for _, p := range posts {
+		if p == nil {
+			continue
+		}
+		p.UserReaction = h.reactions.GetUserPost(userID, p.ID)
+	}
+}
+
+func (h *Handler) applyCommentReactions(userID int64, comments []*comment.Comment) {
+	for _, c := range comments {
+		if c == nil {
+			continue
+		}
+		c.UserReaction = h.reactions.GetUserComment(userID, c.ID)
+	}
 }

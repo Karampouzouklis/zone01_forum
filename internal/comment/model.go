@@ -9,7 +9,8 @@ type Comment struct {
 	Content   string
 	CreatedAt time.Time
 	// populated via JOIN
-	Username string
-	Likes    int
-	Dislikes int
+	Username     string
+	Likes        int
+	Dislikes     int
+	UserReaction int
 }
