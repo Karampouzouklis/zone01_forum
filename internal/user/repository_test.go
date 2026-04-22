@@ -125,3 +125,60 @@ func TestGetByID_NotFound(t *testing.T) {
 		t.Errorf("expected ErrNotFound, got %v", err)
 	}
 }
+
+func TestFindOrCreateOAuth_UsesEmailForUsernameBase(t *testing.T) {
+	db := testutil.SetupDB(t)
+	repo := user.NewRepository(db)
+
+	id, err := repo.FindOrCreateOAuth(&user.User{
+		Provider:   "google",
+		ProviderID: "provider-1",
+		Email:      "maria@example.com",
+		Username:   "Maria",
+	})
+	if err != nil {
+		t.Fatalf("FindOrCreateOAuth: %v", err)
+	}
+
+	got, err := repo.GetByID(id)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if got.Username != "maria@example.com" {
+		t.Fatalf("username = %q, want %q", got.Username, "maria@example.com")
+	}
+}
+
+func TestFindOrCreateOAuth_RetriesWhenEmailBasedUsernameCollides(t *testing.T) {
+	db := testutil.SetupDB(t)
+	repo := user.NewRepository(db)
+
+	if _, err := repo.Create(&user.User{
+		Username: "alex@example.com",
+		Email:    "alex@local.example.com",
+		Password: "x",
+	}); err != nil {
+		t.Fatalf("Create local user: %v", err)
+	}
+
+	id, err := repo.FindOrCreateOAuth(&user.User{
+		Provider:   "github",
+		ProviderID: "provider-2",
+		Email:      "alex@example.com",
+		Username:   "different-provider-name",
+	})
+	if err != nil {
+		t.Fatalf("FindOrCreateOAuth: %v", err)
+	}
+
+	got, err := repo.GetByID(id)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if got.Username == "alex@example.com" {
+		t.Fatalf("username should not remain the colliding base %q", got.Username)
+	}
+	if len(got.Username) <= len("alex@example.com_") || got.Username[:17] != "alex@example.com_" {
+		t.Fatalf("username = %q, want prefix %q", got.Username, "alex@example.com_")
+	}
+}

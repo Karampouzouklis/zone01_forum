@@ -9,9 +9,9 @@ import (
 	"github.com/gofrs/uuid/v5"
 )
 
-var ErrNotFound      = errors.New("user not found")
-var ErrDuplicate     = errors.New("email or username already taken")
-var ErrEmailTaken    = errors.New("email already registered")
+var ErrNotFound = errors.New("user not found")
+var ErrDuplicate = errors.New("email or username already taken")
+var ErrEmailTaken = errors.New("email already registered")
 var ErrUsernameTaken = errors.New("username already taken")
 
 type Repository struct {
@@ -97,7 +97,7 @@ func (r *Repository) FindOrCreateOAuth(u *User) (int64, error) {
 		return 0, err
 	}
 
-	base := sanitize(u.Username)
+	base := oauthUsernameBase(u)
 	if base == "" {
 		base = u.Provider + "_user"
 	}
@@ -130,6 +130,22 @@ func (r *Repository) FindOrCreateOAuth(u *User) (int64, error) {
 		}
 	}
 	return 0, fmt.Errorf("could not generate a unique username for OAuth user")
+}
+
+func oauthUsernameBase(u *User) string {
+	if u == nil {
+		return ""
+	}
+
+	if u.Email != "" {
+		return u.Email
+	}
+
+	if usernameBase := sanitize(u.Username); usernameBase != "" {
+		return usernameBase
+	}
+
+	return ""
 }
 
 // friendlyDuplicateErr converts a raw SQLite unique constraint error to a user-friendly error.
