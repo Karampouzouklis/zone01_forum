@@ -54,8 +54,10 @@ References:
   - MIME restriction to JPEG/PNG/GIF
   - 20 MB limit
   - post image field and rendering
-- Still needs confirmation/fix:
-  - actual image persistence on disk and later display
+- Confirmed/fixed in repo setup:
+  - `web/static/uploads/` now exists and runtime files are ignored there
+- Still needs manual verification:
+  - full browser upload lifecycle and later display after refresh/restart
 
 ### Moderation add-on
 
@@ -122,22 +124,19 @@ This is the higher-level answer to “have we checked the forum and all add-ons?
 
 ## Highest Priority
 
-### 1. Fix image upload persistence
+### 1. Re-verify image upload persistence after the uploads-folder fix
 
 - Priority: High
 - Type: Required
 - Area: `forum-image-upload`
 - Why it matters:
   - The subject requires uploaded images to be visible when the post is viewed later.
-  - Current testing notes say images are not saved when posting.
-- Likely cause:
-  - [internal/post/handler.go](/home/uadmin/zone01/forum/internal/post/handler.go) writes to `./web/static/uploads`
-  - that directory is not currently tracked in the repo
-  - the upload handler does not ensure the directory exists before `os.Create(...)`
-- Suggested fix:
-  - track `web/static/uploads/.gitkeep`
-  - ignore uploaded files but keep the folder
-  - create the directory automatically in code before saving files
+  - This add-on should be considered done only after a browser check confirms uploads still render after refresh and restart.
+- Current status:
+  - the missing uploads directory issue has been fixed by creating `web/static/uploads/`
+  - runtime uploads are ignored in that folder via [web/static/uploads/.gitignore](/home/uadmin/zone01/forum/web/static/uploads/.gitignore)
+- Remaining check:
+  - confirm PNG, JPEG, and GIF uploads persist and render correctly in real use
 
 ### 2. Preserve post form values after create-post errors
 
@@ -271,14 +270,21 @@ This is the higher-level answer to “have we checked the forum and all add-ons?
   - HTTPS works
   - the custom certificate files are served correctly
   - browsers still may not trust the certificate automatically
+- Root cause found:
+  - the current `certs/cert.pem` is self-signed, so browsers do not trust it by default
+  - the current certificate also has no `subjectAltName` extension, which modern browsers expect for localhost certificates
 - Clarification:
   - the security add-on requires HTTPS and certificate handling
   - the current issue is browser trust/recognition, not missing HTTPS
+- Current local-dev behavior:
+  - when cert files exist, the app redirects HTTP to HTTPS
+  - when cert files are missing, the app can now start in HTTP-only mode for local development
 - Important note:
   - if your addon interpretation or school audit practice expects a browser-recognized cert in local usage, this may effectively become a required task for your context even if HTTPS technically works already
 - Suggested improvement:
-  - document browser trust steps
-  - or adopt a trusted local-dev certificate workflow such as `mkcert`
+  - document browser trust steps clearly
+  - generate localhost certs with SANs for `localhost`, `127.0.0.1`, and `::1`
+  - adopt a trusted local-dev certificate workflow such as `mkcert`
 
 ## Open Product Questions
 
@@ -306,14 +312,15 @@ This is the higher-level answer to “have we checked the forum and all add-ons?
 
 ## Lower-Priority Follow-up
 
-### 12. Add a tracked uploads directory placeholder
+### 12. Decide whether upload-directory creation should also be enforced in code
 
 - Priority: Medium
 - Type: Required if image upload remains enabled
 - Area: repo structure
-- Suggested change:
-  - add `web/static/uploads/.gitkeep`
-  - update `.gitignore` to ignore generated uploads but keep the folder
+- Current status:
+  - `web/static/uploads/` exists and runtime uploads are ignored there
+- Suggested follow-up:
+  - optionally create the directory automatically in code as a defensive fallback
 
 ### 14. Refresh audit docs after the latest verification passes
 

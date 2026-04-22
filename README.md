@@ -69,13 +69,25 @@ Regular email/password auth works without OAuth keys.
 
 Google and GitHub login are optional and only appear when the corresponding keys are configured.
 
-### Generate a self-signed certificate
+### Generate a development certificate
+
+For warning-free local HTTPS in a browser, prefer `mkcert`.
+
+1. Install `mkcert`.
+2. Run `mkcert -install` once on your machine.
+3. Generate the cert pair for this repo:
 
 ```bash
-mkdir -p certs
-openssl req -x509 -newkey rsa:4096 -keyout certs/key.pem -out certs/cert.pem \
-  -days 365 -nodes -subj "/CN=localhost"
+./scripts/generate-dev-cert.sh
 ```
+
+The script uses `mkcert` when available and falls back to OpenSSL otherwise.
+
+Important:
+
+- a plain self-signed certificate enables HTTPS encryption, but browsers will still warn unless they trust the issuing CA or certificate
+- modern browsers also expect `subjectAltName` entries for `localhost`, `127.0.0.1`, and often `::1`
+- the `http: TLS handshake error ... remote error: tls: unknown certificate` log line usually means the browser rejected the presented certificate during the handshake
 
 ## Run
 
@@ -87,6 +99,11 @@ For local development, the easiest option is:
 
 That script loads `.env` if it exists, then runs the server with `go run`.
 
+Runtime behavior depends on whether the TLS files exist:
+
+- if `certs/cert.pem` and `certs/key.pem` exist, the app listens on `http://localhost:8080`, redirects to `https://localhost:8443`, and serves HTTPS there
+- if they do not exist, the app stays on plain `http://localhost:8080` and logs that it started in HTTP-only mode
+
 You can also build and run directly:
 
 ```bash
@@ -94,7 +111,7 @@ CGO_ENABLED=1 go build -o forum ./cmd/server
 ./forum
 ```
 
-The application listens on `http://localhost:8080` and redirects to `https://localhost:8443`.
+The default local URLs are `http://localhost:8080` and, when TLS is enabled, `https://localhost:8443`.
 
 The SQLite database lives at `data/forum.db`.
 

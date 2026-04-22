@@ -64,12 +64,20 @@ func main() {
 		keyFile = defaultKeyFile
 	}
 
+	tlsEnabled, tlsStatusMessage := localTLSStatus(certFile, keyFile)
+
 	// Services / Handlers
 	authService := auth.NewService(userRepo, sessionRepo)
 
 	baseURL := os.Getenv("BASE_URL")
 	if baseURL == "" {
-		baseURL = "https://localhost:" + httpsPort
+		scheme := "http"
+		port := httpPort
+		if tlsEnabled {
+			scheme = "https"
+			port = httpsPort
+		}
+		baseURL = scheme + "://localhost:" + port
 	}
 	oauthService := auth.NewOAuthService(
 		os.Getenv("GOOGLE_CLIENT_ID"), os.Getenv("GOOGLE_CLIENT_SECRET"),
@@ -105,39 +113,82 @@ func main() {
 		},
 	}
 
-	httpsServer := &http.Server{
-		Addr:         ":" + httpsPort,
-		Handler:      handler,
-		TLSConfig:    tlsCfg,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 15 * time.Second,
-		IdleTimeout:  60 * time.Second,
+	if tlsEnabled {
+		httpsServer := &http.Server{
+			Addr:         ":" + httpsPort,
+			Handler:      handler,
+			TLSConfig:    tlsCfg,
+			ReadTimeout:  10 * time.Second,
+			WriteTimeout: 15 * time.Second,
+			IdleTimeout:  60 * time.Second,
+		}
+
+		// HTTP server that redirects everything to HTTPS
+		httpServer := &http.Server{
+			Addr:         ":" + httpPort,
+			ReadTimeout:  10 * time.Second,
+			WriteTimeout: 15 * time.Second,
+			IdleTimeout:  60 * time.Second,
+			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				target := fmt.Sprintf("https://%s:%s%s", "localhost", httpsPort, r.RequestURI)
+				http.Redirect(w, r, target, http.StatusMovedPermanently)
+			}),
+		}
+
+		log.Print(tlsStatusMessage)
+		log.Printf("BASE_URL → %s", baseURL)
+		log.Printf("HTTP  → redirecting on :%s", httpPort)
+		log.Printf("HTTPS → listening on :%s", httpsPort)
+
+		// Start HTTP redirect server in a goroutine
+		go func() {
+			if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				log.Fatalf("http server error: %v", err)
+			}
+		}()
+
+		// Start HTTPS server (blocking)
+		if err := httpsServer.ListenAndServeTLS(certFile, keyFile); err != nil {
+			log.Fatalf("https server error: %v", err)
+		}
+		return
 	}
 
-	// HTTP server that redirects everything to HTTPS
 	httpServer := &http.Server{
 		Addr:         ":" + httpPort,
+		Handler:      handler,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			target := fmt.Sprintf("https://%s:%s%s", "localhost", httpsPort, r.RequestURI)
-			http.Redirect(w, r, target, http.StatusMovedPermanently)
-		}),
 	}
 
-	log.Printf("HTTP  → redirecting on :%s", httpPort)
-	log.Printf("HTTPS → listening on :%s", httpsPort)
+	log.Print(tlsStatusMessage)
+	log.Printf("BASE_URL → %s", baseURL)
+	log.Printf("HTTP  → listening on :%s", httpPort)
 
-	// Start HTTP redirect server in a goroutine
-	go func() {
-		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("http server error: %v", err)
-		}
-	}()
-
-	// Start HTTPS server (blocking)
-	if err := httpsServer.ListenAndServeTLS(certFile, keyFile); err != nil {
-		log.Fatalf("https server error: %v", err)
+	if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("http server error: %v", err)
 	}
+}
+
+func localTLSStatus(certFile, keyFile string) (bool, string) {
+	certExists := fileExists(certFile)
+	keyExists := fileExists(keyFile)
+
+	switch {
+	case certExists && keyExists:
+		return true, fmt.Sprintf("TLS → enabled with cert %q and key %q", certFile, keyFile)
+	case !certExists && !keyExists:
+		return false, fmt.Sprintf("TLS → disabled; cert %q and key %q not found, starting in HTTP-only mode", certFile, keyFile)
+	default:
+		return false, fmt.Sprintf("TLS → disabled; cert exists=%t key exists=%t, starting in HTTP-only mode", certExists, keyExists)
+	}
+}
+
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	return !info.IsDir()
 }
