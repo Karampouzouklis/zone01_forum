@@ -17,6 +17,7 @@ RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=builder /app/forum .
 COPY web/ ./web/
+RUN mkdir -p web/static/uploads
 
 EXPOSE 8080 8443
 
