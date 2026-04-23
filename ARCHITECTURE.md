@@ -1,44 +1,60 @@
 # Architecture
 
-## Status
+## Overview
 
-This repository is currently in a transition phase.
+A Go forum application with a SQLite backend, served over HTTPS with session-based and OAuth2 authentication.
 
-- The checked out local `main` branch contains an early starter implementation.
-- Remote branches contain a more complete forum implementation and a later UI-focused pass.
-- The recommended continuation baseline is documented in [PROJECT_RECOVERY.md](/home/uadmin/zone01/forum/PROJECT_RECOVERY.md).
+## Structure
 
-## Current Local Structure
+```text
+forum/
+├── cmd/
+│   ├── server/         # entrypoint: main.go (server setup, TLS, bootstrap) + routes.go
+│   └── mockdata/       # standalone tool to seed demo data
+├── internal/
+│   ├── auth/           # session auth, OAuth2 (Google, GitHub), middleware
+│   ├── bootstrap/      # initial data seeding (categories, admin user)
+│   ├── category/       # category model and repository
+│   ├── comment/        # comment handler and repository
+│   ├── db/             # SQLite init and schema migrations
+│   ├── middleware/      # rate limiter (token bucket, per IP)
+│   ├── moderation/     # roles, moderator requests, reports, admin actions
+│   ├── notification/   # SSE hub, notification repository and handler
+│   ├── post/           # post handler and repository (includes image upload)
+│   ├── reaction/       # like/dislike handler and repository
+│   ├── templates/      # template renderer with helper functions
+│   ├── testutil/       # shared in-memory SQLite setup for tests
+│   └── user/           # user model and repository
+└── web/
+    ├── static/         # CSS, JS, uploaded images
+    └── templates/      # HTML templates (Go html/template)
+```
 
-The local checkout currently contains:
+## Key Design Decisions
 
-- `main.go`
-- `db/initialize.go`
-- `data/`
+- SQLite via `github.com/mattn/go-sqlite3` (CGO required). See [docs/adr/0001-keep-mattn-sqlite3.md](docs/adr/0001-keep-mattn-sqlite3.md).
+- Session tokens are UUIDs stored in SQLite. One active session per user is enforced on login.
+- TLS is optional at runtime: if `certs/cert.pem` and `certs/key.pem` exist the server enables HTTPS and redirects HTTP; otherwise it runs HTTP-only.
+- Rate limiting is a token bucket middleware applied per IP (20 req/s, burst 50).
+- Notifications are delivered via SSE with a polling fallback.
+- Four user roles: guest, user, moderator, admin.
 
-This is not the full intended long-term architecture of the forum application.
+## Request Flow
 
-## Intended Direction
+```
+Browser → HTTP :8080 (redirect to HTTPS if TLS enabled)
+       → HTTPS :8443
+       → RateLimit middleware
+       → LoadUser middleware (reads session cookie, sets user in context)
+       → ServeMux (routes.go)
+       → Handler → Repository → SQLite
+                → Template renderer → HTML response
+```
 
-The broader project direction, based on the remote branches already analyzed, is:
+## Documentation
 
-- a Go forum application
-- SQLite via `github.com/mattn/go-sqlite3`
-- modular internal packages for auth, posts, comments, reactions, moderation, notifications, and persistence
-- template-based web UI
-- clearer separation between entrypoint, domain logic, and database initialization
-
-## Documentation Strategy
-
-Use the following docs together:
-
-- `README.md` for setup and local development
-- `PROJECT_RECOVERY.md` for branch and recovery context
-- `docs/adr/` for durable architectural decisions
-- `docs/trd/` for feature-level planning and scope control
-
-## Open Architectural Questions
-
-- Which remote branch becomes the long-term primary integration branch
-- Which parts of the UI rewrite should be preserved
-- How database initialization and migrations should be standardized once the newer branch is adopted
+- `README.md` — setup and local development
+- `CONTRIBUTING.md` — contribution and AI usage guidelines
+- `docs/adr/` — durable architectural decisions
+- `docs/trd/` — feature-level planning
+- `docs/delivery/` — 01 Edu scope, audit checklist, and roadmap

@@ -12,6 +12,13 @@ services:
       BASE_URL: ${BASE_URL:-}
       PORT: ${PORT:-}
       HTTPS_PORT: ${HTTPS_PORT:-}
+      CERT_FILE: ${CERT_FILE:-./certs/cert.pem}
+      KEY_FILE: ${KEY_FILE:-./certs/key.pem}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_FIRSTNAME: ${ADMIN_FIRSTNAME:-}
+      ADMIN_LASTNAME: ${ADMIN_LASTNAME:-}
     volumes:
       - ./data:/app/data
       - ./certs:/app/certs:ro

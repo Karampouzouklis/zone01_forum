@@ -163,17 +163,17 @@ The app will start without OAuth keys, but OAuth login buttons/routes are only e
 
 The repo includes a lightweight docs scaffold intended to make human and AI-assisted development safer and more consistent:
 
-- [PROJECT_RECOVERY.md](/home/uadmin/zone01/forum/PROJECT_RECOVERY.md)
-- [AGENTS.md](/home/uadmin/zone01/forum/AGENTS.md)
-- [CONTRIBUTING.md](/home/uadmin/zone01/forum/CONTRIBUTING.md)
-- [ARCHITECTURE.md](/home/uadmin/zone01/forum/ARCHITECTURE.md)
-- [docs/adr/README.md](/home/uadmin/zone01/forum/docs/adr/README.md)
-- [docs/adr/0000-template.md](/home/uadmin/zone01/forum/docs/adr/0000-template.md)
-- [docs/adr/0001-keep-mattn-sqlite3.md](/home/uadmin/zone01/forum/docs/adr/0001-keep-mattn-sqlite3.md)
-- [docs/trd/TEMPLATE.md](/home/uadmin/zone01/forum/docs/trd/TEMPLATE.md)
-- [docs/delivery/01edu-forum-scope.md](/home/uadmin/zone01/forum/docs/delivery/01edu-forum-scope.md)
-- [docs/delivery/01edu-forum-audit-checklist.md](/home/uadmin/zone01/forum/docs/delivery/01edu-forum-audit-checklist.md)
-- [docs/delivery/ROADMAP.md](/home/uadmin/zone01/forum/docs/delivery/ROADMAP.md)
+- [AGENTS.md](AGENTS.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [docs/adr/README.md](docs/adr/README.md)
+- [docs/adr/0001-keep-mattn-sqlite3.md](docs/adr/0001-keep-mattn-sqlite3.md)
+- [docs/adr/0002-session-and-security-design.md](docs/adr/0002-session-and-security-design.md)
+- [docs/trd/TEMPLATE.md](docs/trd/TEMPLATE.md)
+- [docs/trd/forum-feature-set.md](docs/trd/forum-feature-set.md)
+- [docs/delivery/01edu-forum-scope.md](docs/delivery/01edu-forum-scope.md)
+- [docs/delivery/01edu-forum-audit-checklist.md](docs/delivery/01edu-forum-audit-checklist.md)
+- [docs/delivery/integration-forum-baseline-audit.md](docs/delivery/integration-forum-baseline-audit.md)
 
 ## Structure
 

@@ -13,7 +13,7 @@ Write an ADR when a decision:
 
 ## How to use this folder
 
-- Copy [0000-template.md](/home/uadmin/zone01/forum/docs/adr/0000-template.md)
+- Copy [0000-template.md](0000-template.md)
 - Rename it to the next number, for example `0001-keep-mattn-sqlite3.md`
 - Use short, decision-first titles
 - Do not rewrite history inside old ADRs; supersede them with a new one
