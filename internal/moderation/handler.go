@@ -69,6 +69,7 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) {
 		templates.RenderError(w, http.StatusForbidden, "access denied")
 		return
 	}
+	admin := auth.GetUserFromContext(r)
 	userID, _ := strconv.ParseInt(r.FormValue("user_id"), 10, 64)
 	role := r.FormValue("role")
 	if role != user.RoleUser && role != user.RoleModerator {
@@ -76,6 +77,16 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = h.repo.SetRole(userID, role)
+	if role == user.RoleUser {
+		h.repo.ResetRequestForUser(userID)
+		if n, err := h.notifRepo.Create(userID, admin.ID, "mod_demoted", nil, nil); err == nil {
+			notification.GlobalHub.Push(userID, n)
+		}
+	} else if role == user.RoleModerator {
+		if n, err := h.notifRepo.Create(userID, admin.ID, "mod_promoted", nil, nil); err == nil {
+			notification.GlobalHub.Push(userID, n)
+		}
+	}
 	http.Redirect(w, r, "/admin?tab="+r.FormValue("tab"), http.StatusSeeOther)
 }
 
@@ -94,13 +105,19 @@ func (h *Handler) ResolveRequest(w http.ResponseWriter, r *http.Request) {
 		templates.RenderError(w, http.StatusForbidden, "access denied")
 		return
 	}
+	admin := auth.GetUserFromContext(r)
 	reqID, _ := strconv.ParseInt(r.FormValue("request_id"), 10, 64)
 	userID, _ := strconv.ParseInt(r.FormValue("user_id"), 10, 64)
 	approve := r.FormValue("action") == "approve"
 
 	_ = h.repo.ResolveRequest(reqID, approve)
+	nType := "mod_request_rejected"
 	if approve {
 		_ = h.repo.SetRole(userID, user.RoleModerator)
+		nType = "mod_request_approved"
+	}
+	if n, err := h.notifRepo.Create(userID, admin.ID, nType, nil, nil); err == nil {
+		notification.GlobalHub.Push(userID, n)
 	}
 	http.Redirect(w, r, "/admin?tab="+r.FormValue("tab"), http.StatusSeeOther)
 }
@@ -110,13 +127,21 @@ func (h *Handler) ReplyReport(w http.ResponseWriter, r *http.Request) {
 		templates.RenderError(w, http.StatusForbidden, "access denied")
 		return
 	}
+	admin := auth.GetUserFromContext(r)
 	reportID, _ := strconv.ParseInt(r.FormValue("report_id"), 10, 64)
 	reply := strings.TrimSpace(r.FormValue("reply"))
 	if reply == "" {
 		templates.RenderError(w, http.StatusBadRequest, "reply cannot be empty")
 		return
 	}
-	_ = h.repo.ReplyReport(reportID, reply)
+	modID, err := h.repo.ReplyReport(reportID, reply)
+	if err != nil {
+		templates.RenderError(w, http.StatusInternalServerError, "could not reply to report")
+		return
+	}
+	if n, err := h.notifRepo.Create(modID, admin.ID, "report_reply", nil, nil); err == nil {
+		notification.GlobalHub.Push(modID, n)
+	}
 	http.Redirect(w, r, "/admin?tab="+r.FormValue("tab"), http.StatusSeeOther)
 }
 
@@ -198,6 +223,11 @@ func (h *Handler) ReportPost(w http.ResponseWriter, r *http.Request) {
 	postID, _ := strconv.ParseInt(r.FormValue("post_id"), 10, 64)
 	reason := r.FormValue("reason")
 	_ = h.repo.CreateReport(u.ID, &postID, nil, reason)
+	if adminID := h.repo.GetAdminID(); adminID != 0 {
+		if n, err := h.notifRepo.Create(adminID, u.ID, "new_report", &postID, nil); err == nil {
+			notification.GlobalHub.Push(adminID, n)
+		}
+	}
 	http.Redirect(w, r, "/post/"+strconv.FormatInt(postID, 10), http.StatusSeeOther)
 }
 
@@ -209,8 +239,14 @@ func (h *Handler) ReportComment(w http.ResponseWriter, r *http.Request) {
 	u := auth.GetUserFromContext(r)
 	commentID, _ := strconv.ParseInt(r.FormValue("comment_id"), 10, 64)
 	postID := r.FormValue("post_id")
+	postIDInt, _ := strconv.ParseInt(postID, 10, 64)
 	reason := r.FormValue("reason")
 	_ = h.repo.CreateReport(u.ID, nil, &commentID, reason)
+	if adminID := h.repo.GetAdminID(); adminID != 0 {
+		if n, err := h.notifRepo.Create(adminID, u.ID, "new_report", &postIDInt, &commentID); err == nil {
+			notification.GlobalHub.Push(adminID, n)
+		}
+	}
 	http.Redirect(w, r, "/post/"+postID, http.StatusSeeOther)
 }
 
@@ -261,6 +297,11 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) {
 	if err := h.repo.CreateRequest(u.ID); err != nil {
 		templates.RenderError(w, http.StatusInternalServerError, "could not submit request")
 		return
+	}
+	if adminID := h.repo.GetAdminID(); adminID != 0 {
+		if n, err := h.notifRepo.Create(adminID, u.ID, "mod_request", nil, nil); err == nil {
+			notification.GlobalHub.Push(adminID, n)
+		}
 	}
 	templates.Render(w, http.StatusOK, "request_moderator.html", map[string]any{
 		"User":    u,

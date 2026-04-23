@@ -33,6 +33,8 @@
                     {{if eq .Type "comment"}} commented on your post{{end}}
                     {{if eq .Type "like_comment"}} liked your comment{{end}}
                     {{if eq .Type "dislike_comment"}} disliked your comment{{end}}
+                    {{if eq .Type "mod_request"}} requested moderator role{{end}}
+                    {{if eq .Type "new_report"}} filed a new report{{end}}
                     {{if .PostID}}
                     — <a href="/post/{{.PostID}}" target="_blank">{{.PostTitle}}</a>
                     {{end}}

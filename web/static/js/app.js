@@ -177,11 +177,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function showToast(n) {
     const msgs = {
-        like_post:      `${n.actor} liked your post "${n.postTitle}"`,
-        dislike_post:   `${n.actor} disliked your post "${n.postTitle}"`,
-        comment:        `${n.actor} commented on "${n.postTitle}"`,
-        like_comment:   `${n.actor} liked your comment`,
-        dislike_comment:`${n.actor} disliked your comment`,
+        like_post:            `${n.actor} liked your post "${n.postTitle}"`,
+        dislike_post:         `${n.actor} disliked your post "${n.postTitle}"`,
+        comment:              `${n.actor} commented on "${n.postTitle}"`,
+        like_comment:         `${n.actor} liked your comment`,
+        dislike_comment:      `${n.actor} disliked your comment`,
+        mod_request_approved: `Your moderator request was approved`,
+        mod_request_rejected: `Your moderator request was rejected`,
+        mod_promoted:         `You have been promoted to moderator`,
+        mod_demoted:          `You have been demoted to regular user`,
+        report_reply:         `Admin replied to your report`,
+        mod_request:          `${n.actor} requested moderator role`,
+        new_report:           `${n.actor} filed a new report`,
     };
     const msg = msgs[n.type] || 'New notification';
 

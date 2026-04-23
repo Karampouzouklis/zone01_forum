@@ -17,7 +17,11 @@ func NewRepository(db *sql.DB) *Repository {
 
 func (r *Repository) CreateRequest(userID int64) error {
 	_, err := r.db.Exec(
-		`INSERT OR IGNORE INTO Moderator_Requests (user_id) VALUES (?)`, userID,
+		`INSERT INTO Moderator_Requests (user_id, status)
+		 VALUES (?, 'pending')
+		 ON CONFLICT(user_id) DO UPDATE SET status = 'pending', created_at = datetime('now')
+		 WHERE status = 'rejected'`,
+		userID,
 	)
 	return err
 }
@@ -49,7 +53,7 @@ func (r *Repository) GetPendingRequests() ([]*ModeratorRequest, error) {
 func (r *Repository) HasPendingRequest(userID int64) bool {
 	var count int
 	r.db.QueryRow(
-		`SELECT COUNT(*) FROM Moderator_Requests WHERE user_id = ? AND status = 'pending'`, userID,
+		`SELECT COUNT(*) FROM Moderator_Requests WHERE user_id = ? AND status IN ('pending', 'approved')`, userID,
 	).Scan(&count)
 	return count > 0
 }
@@ -63,6 +67,11 @@ func (r *Repository) ResolveRequest(requestID int64, approve bool) error {
 		`UPDATE Moderator_Requests SET status = ? WHERE id = ?`, status, requestID,
 	)
 	return err
+}
+
+// ResetRequestForUser marks any approved/pending request as rejected so the user can re-request after demotion.
+func (r *Repository) ResetRequestForUser(userID int64) {
+	r.db.Exec(`UPDATE Moderator_Requests SET status = 'rejected' WHERE user_id = ?`, userID)
 }
 
 // ── Reports ───────────────────────────────────────────────────
@@ -98,18 +107,20 @@ func (r *Repository) GetAllReports() ([]*Report, error) {
 	return reports, rows.Err()
 }
 
-func (r *Repository) ReplyReport(reportID int64, reply string) error {
+func (r *Repository) ReplyReport(reportID int64, reply string) (int64, error) {
 	res, err := r.db.Exec(
 		`UPDATE Reports SET admin_reply = ?, status = 'resolved' WHERE id = ?`, reply, reportID,
 	)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return errors.New("report not found")
+		return 0, errors.New("report not found")
 	}
-	return nil
+	var modID int64
+	r.db.QueryRow(`SELECT moderator_id FROM Reports WHERE id = ?`, reportID).Scan(&modID)
+	return modID, nil
 }
 
 // ── User role management ──────────────────────────────────────
@@ -167,6 +178,13 @@ func (r *Repository) DeletePost(postID int64) error {
 func (r *Repository) DeleteComment(commentID int64) error {
 	_, err := r.db.Exec(`UPDATE Comments SET status = 'deleted' WHERE id = ?`, commentID)
 	return err
+}
+
+// GetAdminID returns the ID of any admin user.
+func (r *Repository) GetAdminID() int64 {
+	var id int64
+	r.db.QueryRow(`SELECT id FROM Users WHERE role = 'admin' LIMIT 1`).Scan(&id)
+	return id
 }
 
 // ── Category management ───────────────────────────────────────

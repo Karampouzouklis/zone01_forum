@@ -28,6 +28,13 @@
                     {{if eq .Type "comment"}} commented on your post{{end}}
                     {{if eq .Type "like_comment"}} liked your comment{{end}}
                     {{if eq .Type "dislike_comment"}} disliked your comment{{end}}
+                    {{if eq .Type "mod_request_approved"}} approved your moderator request{{end}}
+                    {{if eq .Type "mod_request_rejected"}} rejected your moderator request{{end}}
+                    {{if eq .Type "mod_promoted"}} promoted you to moderator{{end}}
+                    {{if eq .Type "mod_demoted"}} demoted you to regular user{{end}}
+                    {{if eq .Type "report_reply"}} replied to your report{{end}}
+                    {{if eq .Type "mod_request"}} requested moderator role{{end}}
+                    {{if eq .Type "new_report"}} filed a new report{{end}}
                     {{if .PostID}}
                     - <a href="/post/{{.PostID}}" target="_blank">{{.PostTitle}}</a>
                     {{end}}
