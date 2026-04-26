@@ -29,7 +29,6 @@
             </div>
         </div>
         <div class="hero-actions">
-            <a href="/" class="nav-pill">Browse All Posts</a>
             {{if .User}}
             <a href="/post/create" class="nav-cta">Start a Discussion</a>
             {{else}}
@@ -41,7 +40,7 @@
     <div class="posts-header">
         <div>
             <div class="section-label">Explore</div>
-            <h1>Latest Posts</h1>
+            <h1>Posts</h1>
             <p class="posts-subtitle">
                 Page {{.Pagination.Page}} of {{.Pagination.TotalPages}}
             </p>
