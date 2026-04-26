@@ -100,28 +100,32 @@
             {{if $.User}}
                 {{if eq $.User.ID .UserID}}
                 <div class="form-actions" style="margin-top:0.85rem;">
-                    <form method="POST" action="/comment/edit" style="display:flex;gap:0.5rem;align-items:center;flex:1;flex-wrap:wrap;">
-                        <input type="hidden" name="comment_id" value="{{.ID}}">
-                        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
-                        <input type="text" name="content" value="{{.Content}}" style="flex:1;min-width:220px;">
-                    </form>
-                    {{if not $.User.IsModerator}}
+                    <button class="btn btn-outline" onclick="toggleEdit({{.ID}})">Edit</button>
                     <form method="POST" action="/comment/delete">
                         <input type="hidden" name="comment_id" value="{{.ID}}">
                         <input type="hidden" name="post_id" value="{{$.Post.ID}}">
                         <button class="btn btn-danger">Delete</button>
                     </form>
-                    {{end}}
                 </div>
+                <form id="edit-form-{{.ID}}" method="POST" action="/comment/edit" style="display:none;margin-top:0.5rem;">
+                    <input type="hidden" name="comment_id" value="{{.ID}}">
+                    <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+                    <div class="form-group">
+                        <textarea name="content" required>{{.Content}}</textarea>
+                    </div>
+                    <div style="display:flex;gap:0.5rem;">
+                        <button type="submit" class="btn">Save</button>
+                        <button type="button" class="btn btn-outline" onclick="toggleEdit({{.ID}})">Cancel</button>
+                    </div>
+                </form>
                 {{end}}
-                {{if and $.User.IsModerator (not $.User.IsAdmin)}}
+                {{if and $.User.IsModerator (not $.User.IsAdmin) (ne $.User.ID .UserID)}}
                 <div class="form-actions" style="margin-top:0.85rem;">
                     <form method="POST" action="/moderator/comment/delete">
                         <input type="hidden" name="comment_id" value="{{.ID}}">
                         <input type="hidden" name="post_id" value="{{$.Post.ID}}">
                         <button class="btn btn-danger">Delete</button>
                     </form>
-                    {{if ne $.User.ID .UserID}}
                     <form method="POST" action="/moderator/comment/report" class="form-actions">
                         <input type="hidden" name="comment_id" value="{{.ID}}">
                         <input type="hidden" name="post_id" value="{{$.Post.ID}}">
@@ -133,10 +137,9 @@
                         </select>
                         <button class="btn">Report</button>
                     </form>
-                    {{end}}
                 </div>
                 {{end}}
-                {{if $.User.IsAdmin}}
+                {{if and $.User.IsAdmin (ne $.User.ID .UserID)}}
                 <form method="POST" action="/admin/comment/delete" style="margin-top:0.85rem;">
                     <input type="hidden" name="comment_id" value="{{.ID}}">
                     <input type="hidden" name="post_id" value="{{$.Post.ID}}">
@@ -168,4 +171,10 @@
     </section>
 </div>
 {{if .User}}{{if .User.IsAdmin}}{{template "admin-sidebar-end" .}}{{else if .User.IsModerator}}{{template "mod-sidebar-end" .}}{{else if eq .User.Role "user"}}{{template "user-sidebar-end" .}}{{end}}{{end}}
+<script>
+function toggleEdit(id) {
+    var f = document.getElementById('edit-form-' + id);
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+</script>
 {{end}}
